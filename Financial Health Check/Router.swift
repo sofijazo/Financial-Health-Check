@@ -5,7 +5,7 @@
 //  Created by Sofija Zolotarev on 2. 10. 2026..
 //
 
-enum AppRoute: Equatable { //idk about this name; maybe some more stuff in this file
+enum AppRoute: Equatable { //idk about this name; maybe some more stuff in this file; returnHere
     case intro
     case question
     case result

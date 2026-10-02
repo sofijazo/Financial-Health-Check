@@ -25,7 +25,8 @@ struct Financial_Health_CheckApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            //ContentView()
+            NetworkDebugView()
         }
         .modelContainer(sharedModelContainer)
     }
