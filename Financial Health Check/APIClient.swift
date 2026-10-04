@@ -8,10 +8,10 @@
 import Foundation
 
 struct APIClient {
-    private let baseURL = URL(string: "https://api.peakers.workers.dev")! //should this be an optional or no? returnHere
+    private let baseURL = URL(string: "https://api.peakers.workers.dev")!
     
-    func startOrResume(sessionID: UUID) async throws -> String {
-        // 1. make the proper url
+    func startOrResume(sessionID: UUID) async throws -> SessionResponse {
+        // 1. make the proper url (maybe have a function instead of doing it like this each time))
         let url = baseURL
             .appendingPathComponent("health-check")
             .appendingPathComponent("v1")
@@ -21,11 +21,32 @@ struct APIClient {
         // 2. make the url request and configure it properly
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.setValue( //this one Im a bit confused about; returnHere
-            "application/json",
-            forHTTPHeaderField: "Accept"
-        )
         
+        return try await perform(request)
+    }
+    
+    func submit(sessionID: UUID, questionID: String, answer: Answer) async throws -> SessionResponse {
+        let url = baseURL
+            .appendingPathComponent("health-check")
+            .appendingPathComponent("v1")
+            .appendingPathComponent("sessions")
+            .appendingPathComponent(sessionID.uuidString.lowercased())
+            .appendingPathComponent("submission")
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        let submission = SessionRequest(questionID: questionID, answer: answer)
+        
+        request.httpBody = try JSONEncoder().encode(submission)
+        
+        return try await perform(request)
+    }
+    
+    //this is genrally private, fix this later; returnHere
+    func perform(_ request: URLRequest) async throws -> SessionResponse {
         // 3. send the request and await the response + store it properly
         let (data, response) = try await URLSession.shared.data(for: request)
         
@@ -34,31 +55,43 @@ struct APIClient {
             throw URLError(.badServerResponse)
         }
         
-        let responseBody = String( //shouldnt we enwrap the data portion of the response also?; returnHere
-            decoding: data,
-            as: UTF8.self
-        )
-
+        let responseBody = String(decoding: data, as: UTF8.self)
+        
         print("Status code:", httpResponse.statusCode)
         print("Response:", responseBody)
         
         // 5. react to an error if there is any
-        guard (200..<300).contains(httpResponse.statusCode) else { // weird way of writting the guart reverse it maybe; returnHere
-            throw HTTPError(
-                statusCode: httpResponse.statusCode,
-                body: responseBody
-            )
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            let response = try JSONDecoder().decode(APIErrorResponse.self, from: data)
+            throw HTTPError(statusCode: httpResponse.statusCode, response: response, rawBody: responseBody)
         }
-
-        return responseBody
+        
+        // 6. decode the JSON body into SessionResponse
+        do {
+            return try JSONDecoder().decode(SessionResponse.self, from: data)
+        } catch {
+            print("Decode failed:", error)
+            throw error
+        }
     }
 }
 
-struct HTTPError: LocalizedError {
+// maybe you want to decode teh body into a better description latter; returnHere
+struct HTTPError: Error, LocalizedError {
     let statusCode: Int
-    let body: String
-    
+    let response: APIErrorResponse?
+    let rawBody: String
+
     var errorDescription: String? {
-        "HTTP \(statusCode): \(body)"
+        if let message = response?.message {
+            return message
+        }
+        
+        //two return options instead of just one? difference between code and statusCode
+        if let code = response?.error {
+            return "http code: \(code)"
+        }
+        
+        return "?"
     }
 }
