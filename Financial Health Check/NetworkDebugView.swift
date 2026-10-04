@@ -14,6 +14,7 @@ struct NetworkDebugView: View {
     @State private var isLoading = false
     @State private var sessionResponse: SessionResponse?
     
+    private let sessionIDKey = "activeHealthCheckSessionID"
     private let apiClient = APIClient() // instentiate the struct that actually sends the post requests
 
     var body: some View {
@@ -47,6 +48,13 @@ struct NetworkDebugView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(isLoading)
             }
+            
+            Button("Create new session") {
+                sessionID = createNewSessionID()
+                sessionResponse = nil
+                responseText = "New session created."
+            }
+            .disabled(isLoading)
 
             Text("Response:")
                 .font(.headline)
@@ -59,8 +67,33 @@ struct NetworkDebugView: View {
             }
         }
         .padding()
+        .onAppear {
+            sessionID = loadOrCreateSessionID()
+        }
     }
 
+    private func loadOrCreateSessionID() -> UUID {
+        let defaults = UserDefaults.standard
+
+        // there is a saved id in UserDefaults and we can transform it into UUID from string; else make a new one and store it
+        if let savedValue = defaults.string(forKey: sessionIDKey),
+           let savedID = UUID(uuidString: savedValue) {
+            return savedID
+        } else {
+            let newID = UUID()
+            defaults.set(newID.uuidString, forKey: sessionIDKey)
+            return newID
+        }
+    }
+
+    //used when the user explciitly restarts; maybe dont return
+    private func createNewSessionID() -> UUID {
+        let newID = UUID()
+        UserDefaults.standard.set(newID.uuidString,forKey: sessionIDKey)
+
+        return newID
+    }
+    
     private func testServer() {
         isLoading = true
         responseText = "Loading..."
