@@ -22,6 +22,9 @@ struct APIClient {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         
+        request.timeoutInterval = 30 // so we dont query forever
+        request.setValue("application/json",forHTTPHeaderField: "Accept") //tells the server that you expect a json back
+        
         return try await perform(request)
     }
     
@@ -46,7 +49,7 @@ struct APIClient {
     }
     
     //this is genrally private, fix this later; returnHere
-    func perform(_ request: URLRequest) async throws -> SessionResponse {
+    private func perform(_ request: URLRequest) async throws -> SessionResponse {
         // 3. send the request and await the response + store it properly
         let (data, response) = try await URLSession.shared.data(for: request)
         
@@ -62,7 +65,8 @@ struct APIClient {
         
         // 5. react to an error if there is any
         guard (200..<300).contains(httpResponse.statusCode) else {
-            let response = try JSONDecoder().decode(APIErrorResponse.self, from: data)
+            // try? in case that the error body does not match APIErrorResponse
+            let response = try? JSONDecoder().decode(APIErrorResponse.self, from: data)
             throw HTTPError(statusCode: httpResponse.statusCode, response: response, rawBody: responseBody)
         }
         
@@ -83,15 +87,20 @@ struct HTTPError: Error, LocalizedError {
     let rawBody: String
 
     var errorDescription: String? {
-        if let message = response?.message {
+        if let message = response?.message,
+           !message.isEmpty {
             return message
         }
         
-        //two return options instead of just one? difference between code and statusCode
+        //response.error is the code that api gives (eg VALIDATION_ERROR) and status code is http error code such as 404
         if let code = response?.error {
-            return "http code: \(code)"
+            return "\(code) (HTTP \(statusCode))"
         }
         
-        return "?"
+        if !rawBody.isEmpty {
+            return "HTTP \(statusCode): \(rawBody)"
+        }
+        
+        return "The server returned HTTP \(statusCode)."
     }
 }

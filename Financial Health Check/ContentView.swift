@@ -10,6 +10,7 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    @StateObject private var manager = HealthCheckManager()
     @State private var route: AppRoute = .intro
 
     var body: some View {
