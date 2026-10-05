@@ -8,7 +8,16 @@
 import Foundation
 
 struct APIClient {
-    private let baseURL = URL(string: "https://api.peakers.workers.dev")!
+    private let baseURL: URL
+    private let urlSession: URLSession
+    
+    init(
+        baseURL: URL = URL(string: "https://api.peakers.workers.dev")!,
+        urlSession: URLSession = .shared
+    ){
+        self.baseURL = baseURL
+        self.urlSession = urlSession
+    }
     
     func startOrResume(sessionID: UUID) async throws -> SessionResponse {
         // 1. make the proper url (maybe have a function instead of doing it like this each time))
@@ -51,7 +60,7 @@ struct APIClient {
     //this is genrally private, fix this later; returnHere
     private func perform(_ request: URLRequest) async throws -> SessionResponse {
         // 3. send the request and await the response + store it properly
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await urlSession.data(for: request)
         
         // 4. enwrap the body in a guard so that an invalid response doesnt ruin everything
         guard let httpResponse = response as? HTTPURLResponse else {
