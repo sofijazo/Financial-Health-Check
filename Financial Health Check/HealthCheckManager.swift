@@ -112,6 +112,7 @@ final class HealthCheckManager: ObservableObject {
     @Published private(set) var phase: HealthCheckPhase = .idle
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var shouldOfferNewSessionRecovery = false
     @Published private(set) var sessionID: UUID?
 
     private let api: any HealthCheckAPI
@@ -203,6 +204,7 @@ final class HealthCheckManager: ObservableObject {
 
         isLoading = true
         errorMessage = nil
+        shouldOfferNewSessionRecovery = false
 
         defer {
             isLoading = false
@@ -249,12 +251,27 @@ final class HealthCheckManager: ObservableObject {
 
         phase = .idle
         errorMessage = nil
+        shouldOfferNewSessionRecovery = false
 
         await loadSession(newID)
     }
 
+    func clearSession() {
+        guard !isLoading else {
+            return
+        }
+
+        defaults.removeObject(forKey: sessionIDKey)
+
+        sessionID = nil
+        phase = .idle
+        errorMessage = nil
+        shouldOfferNewSessionRecovery = false
+    }
+
     func dismissError() {
         errorMessage = nil
+        shouldOfferNewSessionRecovery = false
     }
 
     private func loadSession(_ id: UUID) async {
@@ -264,6 +281,7 @@ final class HealthCheckManager: ObservableObject {
 
         isLoading = true
         errorMessage = nil
+        shouldOfferNewSessionRecovery = false
 
         defer {
             isLoading = false
@@ -355,9 +373,11 @@ final class HealthCheckManager: ObservableObject {
 
         case "SESSION_NOT_FOUND":
             errorMessage = "The saved session could not be found. Start a new assessment."
+            shouldOfferNewSessionRecovery = true
 
         case "INVALID_SESSION_ID":
             errorMessage = "The saved session ID is invalid."
+            shouldOfferNewSessionRecovery = true
 
         default:
             errorMessage = error.localizedDescription

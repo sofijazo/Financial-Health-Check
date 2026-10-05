@@ -641,6 +641,11 @@ struct HealthCheckManagerTests {
                 manager.errorMessage == testCase.expectedMessage,
                 "Unexpected mapping for \(testCase.code)."
             )
+            #expect(
+                manager.shouldOfferNewSessionRecovery
+                == ["SESSION_NOT_FOUND", "INVALID_SESSION_ID"]
+                    .contains(testCase.code)
+            )
             #expect(manager.isLoading == false)
 
             storage.defaults.removePersistentDomain(
@@ -754,6 +759,113 @@ struct HealthCheckManagerTests {
         manager.dismissError()
 
         #expect(manager.errorMessage == nil)
+    }
+
+    @Test("Starts a new session after the saved session is missing")
+    @MainActor
+    func startsNewSessionAfterMissingSessionError() async {
+        let storage = makeIsolatedDefaults()
+
+        defer {
+            storage.defaults.removePersistentDomain(
+                forName: storage.suiteName
+            )
+        }
+
+        var requestCount = 0
+
+        let api = FakeAPIClient(
+            startHandler: { sessionID in
+                requestCount += 1
+
+                if requestCount == 1 {
+                    throw HTTPError(
+                        statusCode: 404,
+                        response: APIErrorResponse(
+                            error: "SESSION_NOT_FOUND",
+                            field: nil,
+                            message: nil
+                        ),
+                        rawBody: ""
+                    )
+                }
+
+                return Fixtures.inProgressResponse(
+                    sessionID: sessionID
+                )
+            }
+        )
+
+        let manager = HealthCheckManager(
+            api: api,
+            defaults: storage.defaults
+        )
+
+        await manager.startOrResume()
+
+        guard let failedSessionID = manager.sessionID else {
+            Issue.record("Expected the failed session ID to be saved.")
+            return
+        }
+
+        #expect(manager.shouldOfferNewSessionRecovery)
+        #expect(manager.errorMessage != nil)
+
+        manager.dismissError()
+        await manager.startNewSession()
+
+        guard let replacementID = manager.sessionID else {
+            Issue.record("Expected a replacement session ID.")
+            return
+        }
+
+        #expect(replacementID != failedSessionID)
+        #expect(api.startedSessionIDs == [failedSessionID, replacementID])
+        #expect(manager.currentQuestion?.id == "investment_dependency")
+        #expect(manager.errorMessage == nil)
+        #expect(manager.shouldOfferNewSessionRecovery == false)
+    }
+
+    @Test("Clearing a session removes all local session state")
+    @MainActor
+    func clearsSession() async {
+        let storage = makeIsolatedDefaults()
+
+        defer {
+            storage.defaults.removePersistentDomain(
+                forName: storage.suiteName
+            )
+        }
+
+        let api = FakeAPIClient(
+            startHandler: { sessionID in
+                Fixtures.completedResponse(
+                    sessionID: sessionID
+                )
+            }
+        )
+
+        let manager = HealthCheckManager(
+            api: api,
+            defaults: storage.defaults
+        )
+
+        await manager.startOrResume()
+
+        #expect(manager.completedResult != nil)
+        #expect(manager.sessionID != nil)
+
+        manager.clearSession()
+
+        #expect(manager.phase == .idle)
+        #expect(manager.sessionID == nil)
+        #expect(manager.errorMessage == nil)
+        #expect(manager.shouldOfferNewSessionRecovery == false)
+        #expect(
+            storage.defaults.string(
+                forKey: "activeHealthCheckSessionID"
+            ) == nil
+        )
     }
 
     private struct ServerErrorCase {
