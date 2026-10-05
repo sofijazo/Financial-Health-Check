@@ -10,6 +10,7 @@ import Testing
 @testable import Financial_Health_Check
 
 @Suite("Answer encoding")
+@MainActor
 struct AnswerEncodingTests {
     @Test("Encodes a single-choice answer as a string")
     func encodesSingleChoice() throws {

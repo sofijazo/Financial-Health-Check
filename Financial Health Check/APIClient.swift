@@ -38,22 +38,12 @@ struct APIClient {
     }
     
     func submit(sessionID: UUID, questionID: String, answer: Answer) async throws -> SessionResponse {
-        let url = baseURL
-            .appendingPathComponent("health-check")
-            .appendingPathComponent("v1")
-            .appendingPathComponent("sessions")
-            .appendingPathComponent(sessionID.uuidString.lowercased())
-            .appendingPathComponent("submission")
-        
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        
-        let submission = SessionRequest(questionID: questionID, answer: answer)
-        
-        request.httpBody = try JSONEncoder().encode(submission)
-        
+        let request = try makeSubmissionRequest(
+            sessionID: sessionID,
+            questionID: questionID,
+            answer: answer
+        )
+
         return try await perform(request)
     }
     
@@ -86,6 +76,34 @@ struct APIClient {
             print("Decode failed:", error)
             throw error
         }
+    }
+    
+    func makeSubmissionRequest(
+        sessionID: UUID,
+        questionID: String,
+        answer: Answer
+    ) throws -> URLRequest {
+        let url = baseURL
+            .appendingPathComponent("health-check")
+            .appendingPathComponent("v1")
+            .appendingPathComponent("sessions")
+            .appendingPathComponent(sessionID.uuidString.lowercased())
+            .appendingPathComponent("submission")
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let submission = SessionRequest(
+            questionID: questionID,
+            answer: answer
+        )
+
+        request.httpBody = try JSONEncoder().encode(submission)
+
+        return request
     }
 }
 

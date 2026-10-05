@@ -10,6 +10,7 @@ import Testing
 @testable import Financial_Health_Check
 
 @Suite("Session response validation")
+@MainActor
 struct SessionValidationTests {
     @Test("Produces question phase from valid response")
     func producesQuestionPhase() throws {
@@ -42,11 +43,30 @@ struct SessionValidationTests {
     @Test("Rejects a mismatched session ID")
     func rejectsMismatchedSession() {
         let response = Fixtures.inProgressResponse()
+        let expectedSessionID = UUID()
 
-        // were expecting that the func throws an error thats why we have this stuff in the brackets
-        #expect(throws: SessionResponseValidationError.self) {
-            try response.validatedPhase(
-                expectedSessionID: UUID() //give a different id here
+        do {
+            _ = try response.validatedPhase(
+                expectedSessionID: expectedSessionID
+            )
+
+            Issue.record("Expected mismatchedSession error.")
+        } catch let error as SessionResponseValidationError {
+            guard case .mismatchedSession(
+                let expected,
+                let received
+            ) = error else {
+                Issue.record(
+                    "Expected mismatchedSession, received \(error)."
+                )
+                return
+            }
+
+            #expect(expected == expectedSessionID)
+            #expect(received == Fixtures.sessionID)
+        } catch {
+            Issue.record(
+                "Expected SessionResponseValidationError, received \(error)."
             )
         }
     }
@@ -55,7 +75,35 @@ struct SessionValidationTests {
     func rejectsInvalidProgress() {
         let response = Fixtures.inProgressResponse(current: 6, total: 5)
 
-        #expect(throws: SessionResponseValidationError.self) {
+        expectValidationError(.invalidProgress) {
+            try response.validatedPhase(
+                expectedSessionID: Fixtures.sessionID
+            )
+        }
+    }
+
+    @Test("Rejects negative current progress")
+    func rejectsNegativeCurrentProgress() {
+        let response = Fixtures.inProgressResponse(
+            current: -1,
+            total: 5
+        )
+
+        expectValidationError(.invalidProgress) {
+            try response.validatedPhase(
+                expectedSessionID: Fixtures.sessionID
+            )
+        }
+    }
+
+    @Test("Rejects negative total progress")
+    func rejectsNegativeTotalProgress() {
+        let response = Fixtures.inProgressResponse(
+            current: 0,
+            total: -1
+        )
+
+        expectValidationError(.invalidProgress) {
             try response.validatedPhase(
                 expectedSessionID: Fixtures.sessionID
             )
@@ -66,7 +114,7 @@ struct SessionValidationTests {
     func rejectsMissingQuestion() {
         let response = Fixtures.inProgressResponse(question: nil)
 
-        #expect(throws: SessionResponseValidationError.self) {
+        expectValidationError(.missingQuestion) {
             try response.validatedPhase(
                 expectedSessionID: Fixtures.sessionID
             )
@@ -77,7 +125,7 @@ struct SessionValidationTests {
     func rejectsMissingResult() {
         let response = Fixtures.completedResponse(result: nil)
 
-        #expect(throws: SessionResponseValidationError.self) {
+        expectValidationError(.missingResult) {
             try response.validatedPhase(
                 expectedSessionID: Fixtures.sessionID
             )
@@ -93,7 +141,7 @@ struct SessionValidationTests {
             )
         )
 
-        #expect(throws: SessionResponseValidationError.self) {
+        expectValidationError(.unexpectedResult) {
             try response.validatedPhase(
                 expectedSessionID: Fixtures.sessionID
             )
@@ -104,9 +152,52 @@ struct SessionValidationTests {
     func rejectsUnexpectedQuestion() {
         let response = Fixtures.completedResponse(question: Fixtures.singleChoiceQuestion())
 
-        #expect(throws: SessionResponseValidationError.self) {
+        expectValidationError(.unexpectedQuestion) {
             try response.validatedPhase(
                 expectedSessionID: Fixtures.sessionID
+            )
+        }
+    }
+
+    private enum ValidationErrorKind: Equatable {
+        case invalidProgress
+        case missingQuestion
+        case unexpectedResult
+        case missingResult
+        case unexpectedQuestion
+    }
+
+    private func expectValidationError(
+        _ expectedKind: ValidationErrorKind,
+        performing operation: () throws -> HealthCheckPhase
+    ) {
+        do {
+            _ = try operation()
+            Issue.record(
+                "Expected \(expectedKind) validation error."
+            )
+        } catch let error as SessionResponseValidationError {
+            let actualKind: ValidationErrorKind?
+
+            switch error {
+            case .invalidProgress:
+                actualKind = .invalidProgress
+            case .missingQuestion:
+                actualKind = .missingQuestion
+            case .unexpectedResult:
+                actualKind = .unexpectedResult
+            case .missingResult:
+                actualKind = .missingResult
+            case .unexpectedQuestion:
+                actualKind = .unexpectedQuestion
+            case .mismatchedSession:
+                actualKind = nil
+            }
+
+            #expect(actualKind == expectedKind)
+        } catch {
+            Issue.record(
+                "Expected SessionResponseValidationError, received \(error)."
             )
         }
     }

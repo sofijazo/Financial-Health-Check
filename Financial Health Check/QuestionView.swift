@@ -22,6 +22,7 @@ struct QuestionView: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    
 }
 
 #Preview {

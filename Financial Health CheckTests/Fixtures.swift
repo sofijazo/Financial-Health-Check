@@ -15,22 +15,18 @@ enum Fixtures {
 
     static func singleChoiceQuestion() -> Question {
         Question(
-            id: "comfort",
-            title: "How comfortable are you with your currect savings?",
+            id: "investment_dependency",
+            title: "How dependent are you on this money?",
             description: nil,
             type: .singleChoice,
             options: [
                 QuestionOption(
-                    id: "very",
-                    title: "I feel very comfortable"
+                    id: "high",
+                    title: "I may need it soon"
                 ),
                 QuestionOption(
-                    id: "mid",
-                    title: "I feel somewhat confortable but I want to save more"
-                ),
-                QuestionOption(
-                    id: "little",
-                    title: "I feel quite uncomfortable"
+                    id: "low",
+                    title: "I do not expect to need it"
                 )
             ],
             validation: QuestionValidation(

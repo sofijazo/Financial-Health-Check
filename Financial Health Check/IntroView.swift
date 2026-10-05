@@ -9,14 +9,22 @@ import SwiftUI
 
 struct IntroView: View {
     let onStart: () -> Void
-
+    
     var body: some View {
         VStack(spacing: 24) {
-            Text("Financial Health Check")
+            Text("How healthy are your financies?")
                 .font(.largeTitle)
                 .multilineTextAlignment(.center)
+            
+            Text("5 questions, 2 minutes")
+                .font(.default)
+                .multilineTextAlignment(.center)
 
-            Button("Start", action: onStart)
+            Button{
+                onStart()
+            } label: {
+                Text("Start")
+            }
                 .buttonStyle(.borderedProminent)
         }
         .padding()
