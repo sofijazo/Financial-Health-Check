@@ -609,7 +609,7 @@ struct HealthCheckManagerTests {
             ServerErrorCase(
                 statusCode: 405,
                 code: "METHOD_NOT_ALLOWED",
-                expectedMessage: "METHOD_NOT_ALLOWED (HTTP 405)"
+                expectedMessage: "The method sent is not permitted."
             )
         ]
 
