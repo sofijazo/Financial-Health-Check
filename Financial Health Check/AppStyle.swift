@@ -19,9 +19,9 @@ enum AppStyle {
         static let surface = Color.white
         static let border = Color(hex: 0xE2E0EA)
         static let selectedBorder = Color(hex: 0x2B175A)
+        static let error = Color(hex: 0xEB4476)
 
-        // ig for the circle image on the intro view; returnHere
-        static let heroGradient = LinearGradient(
+        static let pulsatingIconGradient = LinearGradient(
             colors: [primary, Color(hex: 0x1D0B4C)],
             startPoint: .leading,
             endPoint: .trailing
@@ -29,7 +29,7 @@ enum AppStyle {
     }
 
     enum Fonts {
-        static let screenTitle = Font.system(size: 36, weight: .bold) // name?; returnHere
+        static let viewTitle = Font.system(size: 36, weight: .bold) 
         static let questionTitle = Font.system(size: 24, weight: .semibold)
         static let score = Font.system(size: 48, weight: .bold)
         static let body = Font.system(size: 16)
@@ -42,12 +42,14 @@ enum AppStyle {
         static let screenPadding: CGFloat = 24
         static let sectionSpacing: CGFloat = 32
         static let controlSpacing: CGFloat = 12
+        static let bottomActionPadding: CGFloat = 12
 
         static let controlHeight: CGFloat = 56
+        static let answerHeight: CGFloat = 64
         static let controlRadius: CGFloat = 12
 
-        static let heroIconSize: CGFloat = 128
-        static let heroHaloSize: CGFloat = 192
+        static let pulsatingIconSize: CGFloat = 128
+        static let pulsatingHaloSize: CGFloat = 192
 
         static let scoreRingSize: CGFloat = 256
         static let scoreRingWidth: CGFloat = 22
@@ -103,20 +105,12 @@ struct AnswerOptionStyle: ButtonStyle {
             .font(AppStyle.Fonts.caption)
             .foregroundStyle(AppStyle.Colors.textPrimary)
             .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: AppStyle.Layout.controlHeight)
-            .background(
-                isSelected || configuration.isPressed
-                ? AppStyle.Colors.primarySubtle
-                : AppStyle.Colors.surface
+            .frame(maxWidth: .infinity, minHeight: AppStyle.Layout.answerHeight)
+            .background(isSelected || configuration.isPressed ? AppStyle.Colors.primarySubtle : AppStyle.Colors.surface
             )
             .overlay {
                 RoundedRectangle(cornerRadius: AppStyle.Layout.controlRadius)
-                    .strokeBorder(
-                        isSelected
-                        ? AppStyle.Colors.selectedBorder
-                        : AppStyle.Colors.border,
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
+                    .strokeBorder(isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.border, lineWidth: isSelected ? 2 : 1)
             }
             .clipShape(
                 RoundedRectangle(cornerRadius: AppStyle.Layout.controlRadius)
@@ -125,6 +119,12 @@ struct AnswerOptionStyle: ButtonStyle {
 }
 
 struct AppTextFieldStyle: TextFieldStyle {
+    let isError: Bool
+
+    init(isError: Bool = false) {
+        self.isError = isError
+    }
+    
     func _body(configuration: TextField<Self._Label>) -> some View {
         configuration
             .font(AppStyle.Fonts.caption)
@@ -134,7 +134,7 @@ struct AppTextFieldStyle: TextFieldStyle {
             .background(AppStyle.Colors.surface)
             .overlay {
                 RoundedRectangle(cornerRadius: AppStyle.Layout.controlRadius)
-                    .strokeBorder(AppStyle.Colors.border, lineWidth: 1)
+                    .strokeBorder(isError ? AppStyle.Colors.error : AppStyle.Colors.border, lineWidth: isError ? 2 : 1)
             }
             .clipShape(
                 RoundedRectangle(cornerRadius: AppStyle.Layout.controlRadius)
@@ -142,7 +142,7 @@ struct AppTextFieldStyle: TextFieldStyle {
     }
 }
 
-// extension for quick color conversion
+// quick color conversion
 private extension Color {
     init(hex: UInt32) {
         self.init(

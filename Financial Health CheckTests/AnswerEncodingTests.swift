@@ -57,6 +57,19 @@ struct AnswerEncodingTests {
         #expect(number.doubleValue == 500)
     }
 
+    @Test("Encodes a skipped answer as JSON null")
+    func encodesSkippedAnswer() throws {
+        let request = SessionRequest(
+            questionID: "optional_question",
+            answer: .skipped
+        )
+
+        let json = try encodeAsDictionary(request)
+
+        #expect(json["questionId"] as? String == "optional_question")
+        #expect(json["answer"] is NSNull)
+    }
+
     private func encodeAsDictionary(
         _ request: SessionRequest
     ) throws -> [String: Any] {

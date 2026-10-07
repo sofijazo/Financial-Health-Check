@@ -47,7 +47,6 @@ struct APIClient {
         return try await perform(request)
     }
     
-    //this is genrally private, fix this later; returnHere
     private func perform(_ request: URLRequest) async throws -> SessionResponse {
         // 3. send the request and await the response + store it properly
         let (data, response) = try await urlSession.data(for: request)
@@ -59,9 +58,6 @@ struct APIClient {
         
         let responseBody = String(decoding: data, as: UTF8.self)
         
-        print("Status code:", httpResponse.statusCode)
-        print("Response:", responseBody)
-        
         // 5. react to an error if there is any
         guard (200..<300).contains(httpResponse.statusCode) else {
             // try? in case that the error body does not match APIErrorResponse
@@ -69,13 +65,10 @@ struct APIClient {
             throw HTTPError(statusCode: httpResponse.statusCode, response: response, rawBody: responseBody)
         }
         
-        // 6. decode the JSON body into SessionResponse
-        do {
-            return try JSONDecoder().decode(SessionResponse.self, from: data)
-        } catch {
-            print("Decode failed:", error)
-            throw error
-        }
+        return try JSONDecoder().decode(
+            SessionResponse.self,
+            from: data
+        )
     }
     
     func makeSubmissionRequest(
@@ -107,7 +100,6 @@ struct APIClient {
     }
 }
 
-// maybe you want to decode teh body into a better description latter; returnHere
 struct HTTPError: Error, LocalizedError {
     let statusCode: Int
     let response: APIErrorResponse?

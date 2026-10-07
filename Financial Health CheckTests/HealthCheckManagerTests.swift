@@ -13,7 +13,7 @@ import Testing
 struct HealthCheckManagerTests {
     @Test("Starts a session and persists its ID")
     @MainActor
-    func startsAndPersistsSession() async {
+    func startsAndPersistsSession() async throws {
         let storage = makeIsolatedDefaults()
 
         // remember to always do this when you use fake userdefaults in a func
@@ -38,15 +38,14 @@ struct HealthCheckManagerTests {
 
         await manager.startOrResume()
 
-        let sessionID = try? #require(
+        let sessionID = try #require(
             manager.sessionID
         )
 
-        #expect(sessionID != nil)
         #expect(manager.currentQuestion?.id == "investment_dependency")
         #expect(manager.currentProgress == Progress(current: 1, total: 5))
         #expect(manager.isLoading == false)
-        #expect(manager.errorMessage == nil)
+        #expect(manager.issue == nil)
         #expect(api.startedSessionIDs == [sessionID])
 
         let persistedValue = storage.defaults.string(
@@ -55,7 +54,7 @@ struct HealthCheckManagerTests {
 
         #expect(
             persistedValue
-            == sessionID?.uuidString.lowercased()
+            == sessionID.uuidString.lowercased()
         )
     }
 
@@ -93,6 +92,95 @@ struct HealthCheckManagerTests {
         #expect(manager.sessionID == Fixtures.sessionID)
         #expect(api.startedSessionIDs == [Fixtures.sessionID])
         #expect(manager.currentQuestion?.id == "investment_dependency")
+    }
+
+    @Test("A new manager restores the session created before relaunch")
+    @MainActor
+    func relaunchRestoresCreatedSession() async throws {
+        let storage = makeIsolatedDefaults()
+
+        defer {
+            storage.defaults.removePersistentDomain(
+                forName: storage.suiteName
+            )
+        }
+
+        let initialAPI = FakeAPIClient(
+            startHandler: { sessionID in
+                Fixtures.inProgressResponse(sessionID: sessionID)
+            }
+        )
+        let initialManager = HealthCheckManager(
+            api: initialAPI,
+            defaults: storage.defaults
+        )
+
+        await initialManager.startOrResume()
+
+        let originalSessionID = try #require(initialManager.sessionID)
+        let relaunchedAPI = FakeAPIClient(
+            startHandler: { sessionID in
+                Fixtures.inProgressResponse(sessionID: sessionID)
+            }
+        )
+        let relaunchedManager = HealthCheckManager(
+            api: relaunchedAPI,
+            defaults: storage.defaults
+        )
+
+        await relaunchedManager.restoreIfNeeded()
+
+        #expect(relaunchedManager.sessionID == originalSessionID)
+        #expect(relaunchedAPI.startedSessionIDs == [originalSessionID])
+        #expect(relaunchedManager.currentQuestion?.id == "investment_dependency")
+        #expect(relaunchedManager.issue == nil)
+    }
+
+    @Test("A failed initial request remains resumable after relaunch")
+    @MainActor
+    func failedStartPersistsSessionForRelaunch() async throws {
+        let storage = makeIsolatedDefaults()
+
+        defer {
+            storage.defaults.removePersistentDomain(
+                forName: storage.suiteName
+            )
+        }
+
+        let failingAPI = FakeAPIClient(
+            startHandler: { _ in
+                throw URLError(.timedOut)
+            }
+        )
+        let initialManager = HealthCheckManager(
+            api: failingAPI,
+            defaults: storage.defaults
+        )
+
+        await initialManager.startOrResume()
+
+        let originalSessionID = try #require(initialManager.sessionID)
+        #expect(
+            storage.defaults.string(forKey: "activeHealthCheckSessionID")
+                == originalSessionID.uuidString.lowercased()
+        )
+
+        let recoveryAPI = FakeAPIClient(
+            startHandler: { sessionID in
+                Fixtures.inProgressResponse(sessionID: sessionID)
+            }
+        )
+        let relaunchedManager = HealthCheckManager(
+            api: recoveryAPI,
+            defaults: storage.defaults
+        )
+
+        await relaunchedManager.restoreIfNeeded()
+
+        #expect(recoveryAPI.startedSessionIDs == [originalSessionID])
+        #expect(relaunchedManager.sessionID == originalSessionID)
+        #expect(relaunchedManager.currentQuestion?.id == "investment_dependency")
+        #expect(relaunchedManager.issue == nil)
     }
 
     @Test("Does nothing when there is no saved session to restore")
@@ -232,12 +320,89 @@ struct HealthCheckManagerTests {
         )
 
         #expect(
-            manager.errorMessage
+            manager.issue?.message
             == "Select an answer."
         )
 
         #expect(manager.isLoading == false)
         #expect(manager.completedResult == nil)
+    }
+
+    @Test("Invalid start response never becomes visible app state")
+    @MainActor
+    func invalidStartResponseRemainsIdle() async {
+        let storage = makeIsolatedDefaults()
+
+        defer {
+            storage.defaults.removePersistentDomain(
+                forName: storage.suiteName
+            )
+        }
+
+        let api = FakeAPIClient(
+            startHandler: { sessionID in
+                Fixtures.inProgressResponse(
+                    sessionID: sessionID,
+                    question: makeInvalidChoiceQuestion()
+                )
+            }
+        )
+        let manager = HealthCheckManager(
+            api: api,
+            defaults: storage.defaults
+        )
+
+        await manager.startOrResume()
+
+        #expect(manager.phase == .idle)
+        #expect(
+            manager.issue?.message
+                == "The server returned a choice question without any response options."
+        )
+        #expect(manager.sessionID != nil)
+        #expect(manager.isLoading == false)
+    }
+
+    @Test("Invalid submission response preserves the displayed question")
+    @MainActor
+    func invalidSubmissionResponsePreservesQuestion() async {
+        let storage = makeIsolatedDefaults()
+
+        defer {
+            storage.defaults.removePersistentDomain(
+                forName: storage.suiteName
+            )
+        }
+
+        let api = FakeAPIClient(
+            startHandler: { sessionID in
+                Fixtures.inProgressResponse(sessionID: sessionID)
+            },
+            submitHandler: { sessionID, _, _ in
+                Fixtures.inProgressResponse(
+                    sessionID: sessionID,
+                    question: makeInvalidChoiceQuestion(),
+                    current: 2
+                )
+            }
+        )
+        let manager = HealthCheckManager(
+            api: api,
+            defaults: storage.defaults
+        )
+
+        await manager.startOrResume()
+        let originalQuestion = manager.currentQuestion
+
+        await manager.submit(.singleChoice("high"))
+
+        #expect(api.submissions.count == 1)
+        #expect(manager.currentQuestion == originalQuestion)
+        #expect(
+            manager.issue?.message
+                == "The server returned a choice question without any response options."
+        )
+        #expect(manager.isLoading == false)
     }
 
     @Test("Starting again replaces the session ID")
@@ -326,7 +491,7 @@ struct HealthCheckManagerTests {
             current: 5,
             total: 5
         ))
-        #expect(manager.errorMessage == nil)
+        #expect(manager.issue == nil)
     }
 
     @Test("Reconciles session after an ambiguous submission failure")
@@ -371,15 +536,15 @@ struct HealthCheckManagerTests {
 
         #expect(manager.currentQuestion != nil)
         #expect(
-            manager.errorMessage
-            == "The request took too long. Please try again."
+            manager.issue?.message
+            == "The server took too long to respond. Please try again."
         )
 
         await manager.reconcileSession()
 
         #expect(api.startedSessionIDs.count == 2)
         #expect(manager.completedResult?.score == 78)
-        #expect(manager.errorMessage == nil)
+        #expect(manager.issue == nil)
         #expect(manager.isLoading == false)
     }
 
@@ -462,7 +627,7 @@ struct HealthCheckManagerTests {
 
         #expect(api.submissions.isEmpty)
         #expect(
-            manager.errorMessage
+            manager.issue?.message
             == "There is no active session saved. Restart."
         )
         #expect(manager.isLoading == false)
@@ -501,8 +666,8 @@ struct HealthCheckManagerTests {
 
         #expect(api.submissions.isEmpty)
         #expect(
-            manager.errorMessage
-            == "Could not find the question. No question saved. Restart"
+            manager.issue?.message
+            == "Could not find the question. No question saved. Restart."
         )
         #expect(manager.isLoading == false)
     }
@@ -532,7 +697,7 @@ struct HealthCheckManagerTests {
         await manager.startOrResume()
 
         #expect(manager.phase == .idle)
-        #expect(manager.errorMessage == nil)
+        #expect(manager.issue == nil)
         #expect(manager.isLoading == false)
     }
 
@@ -568,7 +733,7 @@ struct HealthCheckManagerTests {
 
         #expect(manager.currentQuestion?.id == "investment_dependency")
         #expect(manager.completedResult == nil)
-        #expect(manager.errorMessage == nil)
+        #expect(manager.issue == nil)
         #expect(manager.isLoading == false)
     }
 
@@ -638,11 +803,11 @@ struct HealthCheckManagerTests {
             await manager.startOrResume()
 
             #expect(
-                manager.errorMessage == testCase.expectedMessage,
+                manager.issue?.message == testCase.expectedMessage,
                 "Unexpected mapping for \(testCase.code)."
             )
             #expect(
-                manager.shouldOfferNewSessionRecovery
+                (manager.issue?.recovery == .startNewSession)
                 == ["SESSION_NOT_FOUND", "INVALID_SESSION_ID"]
                     .contains(testCase.code)
             )
@@ -660,11 +825,11 @@ struct HealthCheckManagerTests {
         let cases = [
             ConnectionErrorCase(
                 code: .notConnectedToInternet,
-                expectedMessage: "You appear to be offline. Check your connection and try again."
+                expectedMessage: "You appear to be offline. Check your internet connection and try again."
             ),
             ConnectionErrorCase(
                 code: .timedOut,
-                expectedMessage: "The request took too long. Please try again."
+                expectedMessage: "The server took too long to respond. Please try again."
             )
         ]
 
@@ -685,7 +850,7 @@ struct HealthCheckManagerTests {
             await manager.startOrResume()
 
             #expect(
-                manager.errorMessage == testCase.expectedMessage,
+                manager.issue?.message == testCase.expectedMessage,
                 "Unexpected mapping for \(testCase.code)."
             )
             #expect(manager.isLoading == false)
@@ -724,8 +889,8 @@ struct HealthCheckManagerTests {
         await manager.startOrResume()
 
         #expect(
-            manager.errorMessage
-            == "The server returned an unexpected response."
+            manager.issue?.message
+            == "The server returned an unexpected response that we can't decode."
         )
         #expect(manager.isLoading == false)
     }
@@ -754,11 +919,11 @@ struct HealthCheckManagerTests {
 
         await manager.startOrResume()
 
-        #expect(manager.errorMessage != nil)
+        #expect(manager.issue != nil)
 
         manager.dismissError()
 
-        #expect(manager.errorMessage == nil)
+        #expect(manager.issue == nil)
     }
 
     @Test("Starts a new session after the saved session is missing")
@@ -808,8 +973,8 @@ struct HealthCheckManagerTests {
             return
         }
 
-        #expect(manager.shouldOfferNewSessionRecovery)
-        #expect(manager.errorMessage != nil)
+        #expect(manager.issue?.recovery == .startNewSession)
+        #expect(manager.issue != nil)
 
         manager.dismissError()
         await manager.startNewSession()
@@ -822,8 +987,7 @@ struct HealthCheckManagerTests {
         #expect(replacementID != failedSessionID)
         #expect(api.startedSessionIDs == [failedSessionID, replacementID])
         #expect(manager.currentQuestion?.id == "investment_dependency")
-        #expect(manager.errorMessage == nil)
-        #expect(manager.shouldOfferNewSessionRecovery == false)
+        #expect(manager.issue == nil)
     }
 
     @Test("Clearing a session removes all local session state")
@@ -859,8 +1023,7 @@ struct HealthCheckManagerTests {
 
         #expect(manager.phase == .idle)
         #expect(manager.sessionID == nil)
-        #expect(manager.errorMessage == nil)
-        #expect(manager.shouldOfferNewSessionRecovery == false)
+        #expect(manager.issue == nil)
         #expect(
             storage.defaults.string(
                 forKey: "activeHealthCheckSessionID"
@@ -877,5 +1040,22 @@ struct HealthCheckManagerTests {
     private struct ConnectionErrorCase {
         let code: URLError.Code
         let expectedMessage: String
+    }
+
+    private func makeInvalidChoiceQuestion() -> Question {
+        Question(
+            id: "invalid_choice",
+            title: "Invalid choice question",
+            description: nil,
+            type: .singleChoice,
+            options: [],
+            validation: QuestionValidation(
+                required: true,
+                min: nil,
+                max: nil,
+                minSelections: nil,
+                maxSelections: nil
+            )
+        )
     }
 }

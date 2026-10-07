@@ -1,0 +1,146 @@
+//
+//  SessionResponseAndValidation.swift
+//  Financial Health Check
+//
+//  Created by Sofija Zolotarev on 8. 10. 2026..
+//
+
+import Foundation
+
+enum SessionResponseValidationError: LocalizedError {
+    case mismatchedSession(expected: UUID, received: UUID)
+    case invalidProgress
+    case missingQuestion
+    case unexpectedResult
+    case missingResult
+    case unexpectedQuestion
+    case missingQuestionOptions
+    case duplicateQuestionOptionIDs
+    case invalidSelectionLimits
+    case invalidNumberRange
+    case invalidResultScore
+
+    var errorDescription: String? {
+        switch self {
+        case .mismatchedSession:
+            return "The server returned a different session than the one we have saved locally."
+
+        case .invalidProgress:
+            return "The server returned invalid number of questions (e.g. negative) or progress within the questionnaire (e.g. progress higher than the total number of questions)."
+
+        case .missingQuestion:
+            return "The server did not include the current question in its response."
+
+        case .unexpectedResult:
+            return "The server returned a result before the session was completed."
+
+        case .missingResult:
+            return "The completed session did not include a result."
+
+        case .unexpectedQuestion:
+            return "The completed session unexpectedly included another question."
+
+        case .missingQuestionOptions:
+            return "The server returned a choice question without any response options."
+
+        case .duplicateQuestionOptionIDs:
+            return "The server returned a choice question with duplicate respone option IDs."
+
+        case .invalidSelectionLimits:
+            return "The server returned invalid selection limits for this question (e.g. minimum > maximum)."
+
+        case .invalidNumberRange:
+            return "The server returned an invalid number range for this question (e.g. minimum > maximum)."
+
+        case .invalidResultScore:
+            return "The server returned a result outside the expected score range (0-100)."
+        }
+    }
+}
+
+extension SessionResponse {
+    func validatedPhase(expectedSessionID: UUID) throws -> HealthCheckPhase {
+        // is the id we have the one that is stored?
+        guard sessionID == expectedSessionID else {
+            throw SessionResponseValidationError.mismatchedSession(expected: expectedSessionID, received: sessionID)
+        }
+
+        guard progress.current >= 0, progress.total > 0, progress.current <= progress.total else {
+            throw SessionResponseValidationError.invalidProgress
+        }
+
+        // makes sure that the phase correspons correctly to weather or not the question and result fileds are nil
+        switch status {
+        case .inProgress:
+            guard let question else {
+                throw SessionResponseValidationError.missingQuestion
+            }
+
+            guard result == nil else {
+                throw SessionResponseValidationError.unexpectedResult
+            }
+
+            guard progress.current > 0 else {
+                throw SessionResponseValidationError.invalidProgress
+            }
+
+            try question.validateForDisplay()
+
+            return .question(question, progress)
+
+        case .completed:
+            guard let result else {
+                throw SessionResponseValidationError.missingResult
+            }
+
+            guard question == nil else {
+                throw SessionResponseValidationError.unexpectedQuestion
+            }
+
+            guard progress.current == progress.total else {
+                throw SessionResponseValidationError.invalidProgress
+            }
+
+            guard (0...100).contains(result.score) else {
+                throw SessionResponseValidationError.invalidResultScore
+            }
+
+            return .completed(result, progress)
+        }
+    }
+}
+
+private extension Question {
+    func validateForDisplay() throws {
+        switch type {
+        case .singleChoice:
+            _ = try validatedOptions()
+
+        case .multipleChoice:
+            let options = try validatedOptions()
+            let minimum = validation?.minSelections ?? (validation?.required == true ? 1 : 0)
+            let maximum = validation?.maxSelections ?? options.count
+
+            guard minimum >= 0, maximum >= 0, minimum <= maximum, maximum <= options.count else {
+                throw SessionResponseValidationError.invalidSelectionLimits
+            }
+
+        case .number:
+            if let minimum = validation?.min, let maximum = validation?.max, minimum > maximum {
+                throw SessionResponseValidationError.invalidNumberRange
+            }
+        }
+    }
+
+    func validatedOptions() throws -> [QuestionOption] {
+        guard let options, !options.isEmpty else {
+            throw SessionResponseValidationError.missingQuestionOptions
+        }
+
+        guard Set(options.map(\.id)).count == options.count else {
+            throw SessionResponseValidationError.duplicateQuestionOptionIDs
+        }
+
+        return options
+    }
+}

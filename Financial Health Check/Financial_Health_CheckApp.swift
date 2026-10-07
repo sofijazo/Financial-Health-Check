@@ -6,28 +6,18 @@
 //
 
 import SwiftUI
-import SwiftData
 
 @main
 struct Financial_Health_CheckApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+    private let manager: HealthCheckManager
 
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    init() {
+        manager = AppConfiguration.makeHealthCheckManager()
+    }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-            //NetworkDebugView()
+            ContentView(manager: manager)
         }
-        .modelContainer(sharedModelContainer)
     }
 }

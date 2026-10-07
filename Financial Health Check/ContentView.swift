@@ -6,26 +6,38 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @StateObject private var manager = HealthCheckManager()
+    @StateObject private var manager: HealthCheckManager
     @State private var didFinishInitialRestore = false
+    @Namespace private var iconNamespace
+
+    init(manager: HealthCheckManager) {
+        _manager = StateObject(wrappedValue: manager)
+    }
+
+    private var isShowingServerLoading: Bool {
+        !didFinishInitialRestore || (manager.isLoading && manager.phase == .idle)
+    }
 
     var body: some View {
-        Group {
-            if !didFinishInitialRestore || (manager.isLoading && manager.phase == .idle) {
-                ProgressView("Loading session…")
+        ZStack {
+            if isShowingServerLoading {
+                ServerLoadingView(
+                    iconNamespace: iconNamespace
+                )
             } else {
                 
                 switch manager.phase {
                 case .idle:
-                    IntroView {
-                        Task {
-                            await manager.startOrResume()
+                    IntroView(
+                        coordinationNamespace: iconNamespace,
+                        onStart: {
+                            Task {
+                                await manager.startOrResume()
+                            }
                         }
-                    }
+                    )
                     
                 case .question(let question, let progress):
                     QuestionView(
@@ -38,12 +50,11 @@ struct ContentView: View {
                             }
                         }
                     )
-                    .id(question.id) //local answer state resets when the server sends the next question
+                    .id(question.id)
                     
-                case .completed(let result, let progress):
+                case .completed(let result, _):
                     ResultView(
                         result: result,
-                        progress: progress,
                         onRestart: {
                             Task {
                                 await manager.startNewSession()
@@ -57,6 +68,10 @@ struct ContentView: View {
             }
         }
         .animation(.easeInOut, value: manager.phase)
+        .animation(
+            .spring(response: 0.65, dampingFraction: 0.85),
+            value: isShowingServerLoading
+        )
         .onAppear{
             Task {
                 guard !didFinishInitialRestore else {
@@ -71,7 +86,7 @@ struct ContentView: View {
             "Something went wrong",
             isPresented: Binding(
                 get: {
-                    manager.errorMessage != nil
+                    manager.issue != nil
                 },
                 set: { isPresented in
                     if !isPresented {
@@ -80,7 +95,7 @@ struct ContentView: View {
                 }
             )
         ) {
-            if manager.shouldOfferNewSessionRecovery {
+            if manager.issue?.recovery == .startNewSession {
                 Button("Start New Session") {
                     manager.dismissError()
 
@@ -89,7 +104,7 @@ struct ContentView: View {
                     }
                 }
             } else {
-                Button("Retry") {
+                Button("Reload") {
                     manager.dismissError()
 
                     Task {
@@ -108,12 +123,15 @@ struct ContentView: View {
                 manager.dismissError()
             }
         } message: {
-            Text(manager.errorMessage ?? "An unknown error occurred.")
+            Text(
+                manager.issue?.message
+                    ?? "An unknown error occurred."
+            )
         }
     }
+
 }
 
 #Preview {
-    ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+    ContentView(manager: HealthCheckManager())
 }

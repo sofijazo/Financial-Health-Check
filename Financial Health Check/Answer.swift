@@ -21,8 +21,8 @@ enum Answer: Encodable {
     case singleChoice(String)
     case multipleChoice([String])
     case number(Double)
+    case skipped
     
-    //needed bc an automatic enum encoding would create a nested representation containing the case name, which would not match the API
     func encode(to encode: Encoder) throws {
         var container = encode.singleValueContainer()
         
@@ -33,6 +33,8 @@ enum Answer: Encodable {
             try container.encode(value)
         case .number(let value):
             try container.encode(value)
+        case .skipped:
+            try container.encodeNil()
         }
     }
 }

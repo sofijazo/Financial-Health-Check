@@ -8,10 +8,7 @@
 import Foundation
 
 // decodable -> type can be decoded from JSON;
-// equatable -> tupe can be compared with another instance of the same type (so perhaps unncessary here)
-// identifiable -> supplies a stable identity via the id property and allows us to use ForEach on it
-// status, result and progress are a bit ambiguous -> look into changing them; returnHere
-struct SessionResponse: Decodable, Equatable {
+struct SessionResponse: Decodable {
     let sessionID: UUID
     let status: Status
     let question: Question?
@@ -38,7 +35,7 @@ struct Progress: Decodable, Equatable {
     let total: Int
 }
 
-struct Question: Decodable, Equatable, Identifiable {
+struct Question: Decodable, Equatable {
     let id: String
     let title: String
     let description: String?

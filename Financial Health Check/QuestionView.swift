@@ -6,163 +6,305 @@
 //
 
 import SwiftUI
-import Foundation
+
+private enum QuestionSubmissionAlert: Identifiable {
+    case required(String)
+    case invalidNumber(String)
+
+    var id: String {
+        switch self {
+        case .required:
+            return "required"
+        case .invalidNumber:
+            return "invalidNumber"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .required:
+            return "Answer required"
+        case .invalidNumber:
+            return "Numerical answer required"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .required(let message),
+             .invalidNumber(let message):
+            return message
+        }
+    }
+}
 
 struct QuestionView: View {
-    @State private var selectedOptionID: String?
-    @State private var selectedOptionIDs: Set<String> = []
-    @State private var numberText = ""
+    @State private var draft = QuestionAnswerDraft()
+    @State private var didAttemptSubmission = false
+    @State private var didExceedMultipleChoiceMaximum = false
+    @State private var submissionAlert: QuestionSubmissionAlert?
 
     let question: Question
     let progress: Progress
     let isLoading: Bool
     let onSubmit: (Answer) -> Void
-    
-    private var numberValue: Double? {
-        Double(numberText)
+
+    private var evaluation: QuestionAnswerEvaluation {
+        QuestionAnswerEvaluator.evaluate(
+            draft,
+            for: question
+        )
     }
-    
-    private var preparedAnswer: Answer? {
-        switch question.type {
-        case .singleChoice:
-            guard let selectedOptionID else {
-                return nil
-            }
-            
-            return .singleChoice(selectedOptionID)
-            
-        case .multipleChoice:
-            let minimum = question.validation?.minSelections
-            ?? (question.validation?.required == true ? 1 : 0)
-            
-            let maximum = question.validation?.maxSelections
+
+    private var isRequired: Bool {
+        question.validation?.required == true
+    }
+
+    private var minimumSelectionCount: Int {
+        question.validation?.minSelections
+            ?? (isRequired ? 1 : 0)
+    }
+
+    private var maximumSelectionCount: Int {
+        question.validation?.maxSelections
             ?? question.options?.count
-            ?? 0
-            
-            guard selectedOptionIDs.count >= minimum,
-                  selectedOptionIDs.count <= maximum else {
-                return nil
-            }
-            
-            // does the server accept the answers in whatever order? probably but do check and add code accordingly; returnHere
-            
-            return .multipleChoice(Array(selectedOptionIDs))
-            
+            ?? 1
+    }
+
+    private var requiredAlertMessage: String {
+        switch question.type {
+        case .singleChoice, .multipleChoice:
+            return "This question is required. Select an answer to continue."
+
         case .number:
-            guard let numberValue else {
-                return nil
-            }
-            
-            if let minimum = question.validation?.min,
-               numberValue < minimum {
-                return nil
-            }
-            
-            if let maximum = question.validation?.max,
-               numberValue > maximum {
-                return nil
-            }
-            
-            return .number(numberValue)
+            return "This question is required. Enter a numerical answer to continue."
         }
+    }
+
+    private var numberErrorMessage: String? {
+        guard question.type == .number else {
+            return nil
+        }
+
+        return evaluation.invalidMessage
+    }
+
+    private var multipleChoiceErrorMessage: String? {
+        if didExceedMultipleChoiceMaximum {
+            return selectionMessage(
+                prefix: "Select no more than",
+                count: maximumSelectionCount
+            )
+        }
+
+        if didAttemptSubmission,
+           draft.multipleChoiceIDs.count < minimumSelectionCount {
+            return selectionMessage(
+                prefix: "Select at least",
+                count: minimumSelectionCount
+            )
+        }
+
+        return nil
+    }
+
+    private var isSubmitVisuallyInactive: Bool {
+        let isMissingRequiredAnswer = isRequired
+            && !evaluation.hasInput
+        let hasInvalidNumber = question.type == .number
+            && evaluation.invalidMessage != nil
+
+        return isMissingRequiredAnswer || hasInvalidNumber
+    }
+
+    private var submitButtonTitle: String {
+        if isLoading {
+            return evaluation.hasInput
+                ? "Submitting…"
+                : "Skipping…"
+        }
+
+        if !isRequired && !evaluation.hasInput {
+            return "Skip"
+        }
+
+        return "Submit"
+    }
+
+    private var submitAccessibilityHint: String {
+        if isRequired && !evaluation.hasInput {
+            return requiredAlertMessage
+        }
+
+        return evaluation.invalidMessage ?? ""
     }
 
     var body: some View {
-        VStack(spacing: 24) {
-            Text("Question \(progress.current) of \(progress.total)")
-                .font(.subheadline)
+        VStack(spacing: 0) {
+            questionProgress
 
-            Text(question.title)
-                .font(.title2)
-                .multilineTextAlignment(.center)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(question.title)
+                        .font(AppStyle.Fonts.questionTitle)
+                        .foregroundStyle(AppStyle.Colors.textPrimary)
+                        .multilineTextAlignment(.leading)
+                        .padding(
+                            .top,
+                            AppStyle.Layout.sectionSpacing
+                        )
+                        .accessibilityIdentifier("question.title")
 
-            if let description = question.description {
-                Text(description)
-                    .multilineTextAlignment(.center)
+                    if let description = question.description {
+                        Text(description)
+                            .font(AppStyle.Fonts.body)
+                            .foregroundStyle(
+                                AppStyle.Colors.textSecondary
+                            )
+                            .multilineTextAlignment(.leading)
+                            .padding(
+                                .top,
+                                AppStyle.Layout.controlSpacing
+                            )
+                    }
+
+                    answerControls
+                        .padding(
+                            .top,
+                            AppStyle.Layout.sectionSpacing
+                        )
+                }
             }
 
-            switch question.type {
-            case .singleChoice:
-                ForEach(question.options ?? []) { option in
-                    Button {
-                        selectedOptionID = option.id
-                    } label: {
-                        HStack {
-                            Image(
-                                systemName: selectedOptionID == option.id
-                                ? "circle.inset.filled"
-                                : "circle"
-                            )
-                            
-                            Text(option.title)
-                            Spacer()
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-                
-            case .multipleChoice:
-                ForEach(question.options ?? []) { option in
-                    Button {
-                        if selectedOptionIDs.contains(option.id) {
-                            selectedOptionIDs.remove(option.id)
-                        } else {
-                            let maximum = question.validation?.maxSelections
-                            
-                            if let maximum {
-                                if selectedOptionIDs.count < maximum {
-                                    selectedOptionIDs.insert(option.id)
-                                }
-                            } else {
-                                selectedOptionIDs.insert(option.id)
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Image(
-                                systemName: selectedOptionIDs.contains(option.id)
-                                ? "checkmark.square.fill"
-                                : "square"
-                            )
-                            
-                            Text(option.title)
-                            Spacer()
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-                
-            case .number:
-                TextField("Enter a number", text: $numberText)
-                    .keyboardType(.decimalPad)
-                    .textFieldStyle(.roundedBorder)
-                
-                if let minimum = question.validation?.min,
-                   let maximum = question.validation?.max {
-                    Text("Enter a value from \(minimum.formatted()) to \(maximum.formatted()).")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            
-            Button {
-                guard let answer = preparedAnswer else {
-                    return
-                }
+            submitButton
+                .padding(.top, AppStyle.Layout.controlSpacing)
+        }
+        .padding(.horizontal, AppStyle.Layout.screenPadding)
+        .padding(.top, AppStyle.Layout.screenPadding)
+        .padding(.bottom, AppStyle.Layout.bottomActionPadding)
+        .background(AppStyle.Colors.surface.ignoresSafeArea())
+        .alert(item: $submissionAlert) { alert in
+            Alert(
+                title: Text(alert.title),
+                message: Text(alert.message),
+                dismissButton: .cancel(Text("OK"))
+            )
+        }
+    }
 
-                onSubmit(answer)
-            } label: {
+    private var questionProgress: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(
+                "Question \(progress.current) of \(progress.total)"
+            )
+            .font(AppStyle.Fonts.caption)
+            .foregroundStyle(AppStyle.Colors.textSecondary)
+
+            ProgressView(
+                value: Double(progress.current),
+                total: Double(progress.total)
+            )
+            .progressViewStyle(.linear)
+            .tint(AppStyle.Colors.primary)
+            .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private var answerControls: some View {
+        switch question.type {
+        case .singleChoice:
+            SingleChoiceAnswers(
+                options: question.options ?? [],
+                selection: draft.singleChoiceID,
+                onSelect: { optionID in
+                    draft.singleChoiceID = optionID
+                }
+            )
+
+        case .multipleChoice:
+            MultipleChoiceAnswers(
+                options: question.options ?? [],
+                selections: draft.multipleChoiceIDs,
+                errorMessage: multipleChoiceErrorMessage,
+                onToggle: toggleMultipleChoice
+            )
+
+        case .number:
+            NumberAnswerField(
+                text: $draft.numberText,
+                errorMessage: numberErrorMessage
+            )
+        }
+    }
+
+    private var submitButton: some View {
+        Button(action: submitAnswer) {
+            HStack(spacing: 8) {
                 if isLoading {
                     ProgressView()
-                } else {
-                    Text("Submit")
+                        .tint(.white)
+                }
+
+                Text(submitButtonTitle)
+
+                if !isLoading {
+                    Image(systemName: "arrow.right")
+                        .font(
+                            .system(
+                                size: 14,
+                                weight: .semibold
+                            )
+                        )
                 }
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(preparedAnswer == nil || isLoading)
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .buttonStyle(AppButtonStyle(kind: .primary))
+        .opacity(isSubmitVisuallyInactive ? 0.5 : 1)
+        .disabled(isLoading)
+        .accessibilityLabel(submitButtonTitle)
+        .accessibilityHint(submitAccessibilityHint)
+        .accessibilityIdentifier("question.submitButton")
+    }
+
+    private func submitAnswer() {
+        switch evaluation.status {
+        case .valid(let answer):
+            onSubmit(answer)
+
+        case .empty where !isRequired:
+            onSubmit(.skipped)
+
+        case .empty:
+            didAttemptSubmission = true
+            submissionAlert = .required(
+                requiredAlertMessage
+            )
+
+        case .invalid(let message):
+            didAttemptSubmission = true
+
+            if question.type == .number {
+                submissionAlert = .invalidNumber(message)
+            }
+        }
+    }
+
+    private func toggleMultipleChoice(_ optionID: String) {
+        let didToggle = draft.toggleMultipleChoice(
+            optionID,
+            maximum: maximumSelectionCount
+        )
+
+        didExceedMultipleChoiceMaximum = !didToggle
+    }
+
+    private func selectionMessage(
+        prefix: String,
+        count: Int
+    ) -> String {
+        let noun = count == 1 ? "option" : "options"
+        return "\(prefix) \(count) \(noun)."
     }
 }
 

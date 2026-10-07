@@ -8,21 +8,24 @@
 import SwiftUI
 
 struct IntroView: View {
+    let coordinationNamespace: Namespace.ID
     let onStart: () -> Void
-    @State private var isHaloExpanded = false
     
     var body: some View {
         VStack {
-            heroIllustration
-                .padding(.top, 50)
+            PulsatingIcon(
+                namespace: coordinationNamespace,
+                showsIcon: true
+            )
+            .padding(.top, 48)
             
-            Text("How healthy are your\nfinancies?")
-                .font(AppStyle.Fonts.screenTitle)
+            Text("How healthy are your financies?") // "your" is in the second row with the 'financies" which is not how the prototype looks; returnHere
+                .font(AppStyle.Fonts.viewTitle)
                 .foregroundStyle(AppStyle.Colors.textPrimary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 48)
             
-            Text("5 questions, 2 minutes")
+            Text("5 questions, 2 minutes.")
                 .font(AppStyle.Fonts.body)
                 .foregroundStyle(AppStyle.Colors.textSecondary)
                 .multilineTextAlignment(.center)
@@ -39,56 +42,26 @@ struct IntroView: View {
                 }
             }
             .buttonStyle(AppButtonStyle(kind: .primary))
-            .padding(.horizontal, AppStyle.Layout.screenPadding)
+            .accessibilityIdentifier("intro.startButton")
         }
+        .padding(.horizontal, AppStyle.Layout.screenPadding)
+        .padding(.bottom, AppStyle.Layout.bottomActionPadding)
         .background(AppStyle.Colors.surface.ignoresSafeArea())
     }
     
-    private var heroIllustration: some View {
-        ZStack {
-            // add animation and make it pulsate
-            Circle()
-                .fill(AppStyle.Colors.primarySubtle)
-                .frame(
-                    width: AppStyle.Layout.heroHaloSize,
-                    height: AppStyle.Layout.heroHaloSize
-                )
-                .onAppear {
-                    isHaloExpanded = true
-                }
-                .scaleEffect(isHaloExpanded ? 1.2 : 0.9)
-                .opacity(isHaloExpanded ? 0.65 : 1)
-                .animation(
-                    .easeInOut(duration: 1.8)
-                    .repeatForever(autoreverses: true),
-                    value: isHaloExpanded
-                )
+}
 
-            Circle()
-                .fill(AppStyle.Colors.heroGradient)
-                .frame(
-                    width: AppStyle.Layout.heroIconSize,
-                    height: AppStyle.Layout.heroIconSize
-                )
-//                .shadow( //shadow? returnHere
-//                    color: AppStyle.Colors.primary.opacity(0.15),
-//                    radius: 18,
-//                    y: 10
-//                )
-            Image(systemName: "chart.line.uptrend.xyaxis")
-                .font(AppStyle.Fonts.score)
-                .foregroundStyle(.white)
-                .symbolRenderingMode(.monochrome)
-        }
-        .frame(
-            width: AppStyle.Layout.heroHaloSize,
-            height: AppStyle.Layout.heroHaloSize
+private struct IntroViewPreview: View {
+    @Namespace private var iconNamespace
+
+    var body: some View {
+        IntroView(
+            coordinationNamespace: iconNamespace,
+            onStart: {}
         )
-        //.accessibilityHidden(true)
     }
 }
 
 #Preview {
-    IntroView(onStart: {})
+    IntroViewPreview()
 }
-

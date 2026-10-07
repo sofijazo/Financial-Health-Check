@@ -7,32 +7,32 @@
 
 import SwiftUI
 
-// bottom buttons do not align here and in the intro view, look into that
 struct ResultView: View {
     let result: Result
-    let progress: Progress
     let onRestart: () -> Void
     let onComplete: () -> Void
     
     @State private var animatedProgress = 0.0
     
-    // transforms the 0-100 score to 0-1 score and makes sure that its never less then0 or more then 1 (min max stuff)
+    // transforms the 0-100 score to 0-1 score and makes sure that its never less then 0 or more then 1 (min max stuff)
     private var normalizedScore: Double {
         min(max(Double(result.score) / 100, 0), 1)
     }
 
     var body: some View {
+        let presentation = result.category.presentation
+
         VStack {
             scoreRing
-                .padding(.top, AppStyle.Layout.sectionSpacing) // either use this in intro view as well or dont at all; returnHere
+                .padding(.top, AppStyle.Layout.sectionSpacing)
             
             VStack {
-                Text(result.category.displayTitle)
-                    .font(AppStyle.Fonts.screenTitle)
+                Text(presentation.title)
+                    .font(AppStyle.Fonts.viewTitle)
                     .foregroundStyle(AppStyle.Colors.textPrimary)
                     .multilineTextAlignment(.center)
 
-                Text(result.category.displayDescription)
+                Text(presentation.description)
                     .font(AppStyle.Fonts.body)
                     .foregroundStyle(AppStyle.Colors.textSecondary)
                     .multilineTextAlignment(.center)
@@ -41,9 +41,10 @@ struct ResultView: View {
             
             Spacer(minLength: AppStyle.Layout.sectionSpacing)
             
-            VStack {
+            VStack(spacing: AppStyle.Layout.controlSpacing) {
                 Button("Finish", action: onComplete)
                     .buttonStyle(AppButtonStyle(kind: .primary))
+                    .accessibilityIdentifier("result.finishButton")
 
                 Button(action: onRestart){
                     HStack {
@@ -54,9 +55,12 @@ struct ResultView: View {
                     }
                 }
                 .buttonStyle(AppButtonStyle(kind: .secondary))
+                .accessibilityIdentifier("result.retakeButton")
             }
         }
-        .padding()
+        .padding(.horizontal, AppStyle.Layout.screenPadding)
+        .padding(.top)
+        .padding(.bottom, AppStyle.Layout.bottomActionPadding)
         .background(AppStyle.Colors.surface.ignoresSafeArea())
     }
     
@@ -83,6 +87,7 @@ struct ResultView: View {
                 Text("\(result.score)")
                     .font(AppStyle.Fonts.score)
                     .foregroundStyle(AppStyle.Colors.textPrimary)
+                    .accessibilityIdentifier("result.score")
 
                 Text("/100")
                     .font(AppStyle.Fonts.body)
@@ -103,37 +108,32 @@ struct ResultView: View {
     }
 }
 
-//I dont like the way this is done redo it; returnHere
 private extension ResultCategory {
-    var displayTitle: String {
+    var presentation: (title: String, description: String) {
         switch self {
         case .poor:
-            return "Just starting out"
+            return (
+                "Just starting out",
+                "Small steps now go a long way."
+            )
 
         case .fair:
-            return "Making progress"
+            return (
+                "Making progress",
+                "Good start, some gaps worth closing."
+            )
 
         case .good:
-            return "Solid ground"
+            return (
+                "Solid ground",
+                "Good habits, small gains still available"
+            )
 
         case .excellent:
-            return "Excillent shape"
-        }
-    }
-
-    var displayDescription: String {
-        switch self {
-        case .poor:
-            return "Small steps now go a long way."
-
-        case .fair:
-            return "Good start, some gaps worth closing."
-
-        case .good:
-            return "Good habits, small gains still available"
-
-        case .excellent:
-            return "Strong savings, low debt, solid planning."
+            return (
+                "Excellent shape",
+                "Strong savings, low debt, solid planning."
+            )
         }
     }
 }
@@ -143,10 +143,6 @@ private extension ResultCategory {
         result: Result(
             score: 78,
             category: .good
-        ),
-        progress: Progress(
-            current: 5,
-            total: 5
         ),
         onRestart: {},
         onComplete: {}
