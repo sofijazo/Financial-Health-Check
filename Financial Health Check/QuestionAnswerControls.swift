@@ -2,8 +2,78 @@
 //  QuestionAnswerControls.swift
 //  Financial Health Check
 //
+//  Created by Sofija Zolotarev on 7. 10. 2026..
+//
+
+//  view components for different answer types and also the custom radio (single choice) button
 
 import SwiftUI
+
+struct NumberAnswerField: View {
+    @Binding var text: String
+    let errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Enter a number", text: $text)
+                .keyboardType(.decimalPad)
+                .textFieldStyle( // to make it look like the design
+                    AppTextFieldStyle( isError: errorMessage != nil) // the custom look made
+                )
+                .accessibilityIdentifier("question.numberField")
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(AppStyle.Fonts.caption)
+                    .foregroundStyle(AppStyle.Colors.error)
+            }
+        }
+    }
+}
+struct MultipleChoiceAnswers: View {
+    let options: [QuestionOption]
+    let selectedOptions: Set<String>
+    let errorMessage: String?
+    let onToggle: (String) -> Void
+
+    var body: some View {
+        VStack(spacing: AppStyle.Layout.controlSpacing) {
+            ForEach(options) { option in
+                let isSelected = selectedOptions.contains(option.id)
+
+                Button {
+                    onToggle(option.id)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: isSelected ? "checkmark.square.fill" : "square")
+                        .font(.system(size: 20))
+                        .foregroundStyle(isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.textSecondary)
+                        .accessibilityHidden(true)
+
+                        Text(option.title)
+                        Spacer()
+                    }
+                }
+                .buttonStyle(
+                    AnswerOptionStyle(isSelected: isSelected) // the custom look for a button we made
+                )
+                // what does this mean and do we really need it?
+                .accessibilityAddTraits(
+                    isSelected ? .isSelected : []
+                )
+                .accessibilityIdentifier(
+                    "question.option.\(option.id)"
+                )
+            }
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(AppStyle.Fonts.caption)
+                    .foregroundStyle(AppStyle.Colors.error)
+            }
+        }
+    }
+}
 
 struct SingleChoiceAnswers: View {
     let options: [QuestionOption]
@@ -25,7 +95,7 @@ struct SingleChoiceAnswers: View {
                     }
                 }
                 .buttonStyle(
-                    AnswerOptionStyle(isSelected: isSelected)
+                    AnswerOptionStyle(isSelected: isSelected)  // the custom look for a button we made
                 )
                 .accessibilityAddTraits(
                     isSelected ? .isSelected : []
@@ -33,82 +103,6 @@ struct SingleChoiceAnswers: View {
                 .accessibilityIdentifier(
                     "question.option.\(option.id)"
                 )
-            }
-        }
-    }
-}
-
-struct MultipleChoiceAnswers: View {
-    let options: [QuestionOption]
-    let selections: Set<String>
-    let errorMessage: String?
-    let onToggle: (String) -> Void
-
-    var body: some View {
-        VStack(spacing: AppStyle.Layout.controlSpacing) {
-            ForEach(options) { option in
-                let isSelected = selections.contains(option.id)
-
-                Button {
-                    onToggle(option.id)
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(
-                            systemName: isSelected
-                                ? "checkmark.square.fill"
-                                : "square"
-                        )
-                        .font(.system(size: 20))
-                        .foregroundStyle(
-                            isSelected
-                                ? AppStyle.Colors.selectedBorder
-                                : AppStyle.Colors.textSecondary
-                        )
-                        .accessibilityHidden(true)
-
-                        Text(option.title)
-                        Spacer()
-                    }
-                }
-                .buttonStyle(
-                    AnswerOptionStyle(isSelected: isSelected)
-                )
-                .accessibilityAddTraits(
-                    isSelected ? .isSelected : []
-                )
-                .accessibilityIdentifier(
-                    "question.option.\(option.id)"
-                )
-            }
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(AppStyle.Fonts.caption)
-                    .foregroundStyle(AppStyle.Colors.error)
-            }
-        }
-    }
-}
-
-struct NumberAnswerField: View {
-    @Binding var text: String
-    let errorMessage: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("Enter a number", text: $text)
-                .keyboardType(.decimalPad)
-                .textFieldStyle(
-                    AppTextFieldStyle(
-                        isError: errorMessage != nil
-                    )
-                )
-                .accessibilityIdentifier("question.numberField")
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(AppStyle.Fonts.caption)
-                    .foregroundStyle(AppStyle.Colors.error)
             }
         }
     }
@@ -120,19 +114,10 @@ private struct RadioIndicator: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(
-                    isSelected
-                        ? AppStyle.Colors.selectedBorder
-                        : AppStyle.Colors.surface
-                )
+                .fill(isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.surface)
 
             Circle()
-                .strokeBorder(
-                    isSelected
-                        ? AppStyle.Colors.selectedBorder
-                        : AppStyle.Colors.border,
-                    lineWidth: 2
-                )
+                .strokeBorder(isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.border, lineWidth: 2)
 
             if isSelected {
                 Circle()

@@ -5,6 +5,8 @@
 //  Created by Sofija Zolotarev on 2. 10. 2026..
 //
 
+
+//  entry point; we inject a manager here via AppConfiguration (to account for tests)
 import SwiftUI
 
 @main

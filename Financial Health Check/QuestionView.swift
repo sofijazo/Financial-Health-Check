@@ -7,32 +7,29 @@
 
 import SwiftUI
 
+// give an alert when the user tries to press a diabled submit button
 private enum QuestionSubmissionAlert: Identifiable {
+    // its disabled either because the user is entering an invalid input or none at all
     case required(String)
     case invalidNumber(String)
 
     var id: String {
         switch self {
-        case .required:
-            return "required"
-        case .invalidNumber:
-            return "invalidNumber"
+        case .required: return "required"
+        case .invalidNumber: return "invalidNumber"
         }
     }
 
     var title: String {
         switch self {
-        case .required:
-            return "Answer required"
-        case .invalidNumber:
-            return "Numerical answer required"
+        case .required: return "Answer required"
+        case .invalidNumber:return "Numerical answer required"
         }
     }
 
     var message: String {
         switch self {
-        case .required(let message),
-             .invalidNumber(let message):
+        case .required(let message), .invalidNumber(let message):
             return message
         }
     }
@@ -50,10 +47,7 @@ struct QuestionView: View {
     let onSubmit: (Answer) -> Void
 
     private var evaluation: QuestionAnswerEvaluation {
-        QuestionAnswerEvaluator.evaluate(
-            draft,
-            for: question
-        )
+        QuestionAnswerEvaluator.evaluate(draft,for: question)
     }
 
     private var isRequired: Bool {
@@ -61,14 +55,11 @@ struct QuestionView: View {
     }
 
     private var minimumSelectionCount: Int {
-        question.validation?.minSelections
-            ?? (isRequired ? 1 : 0)
+        question.validation?.minSelections ?? (isRequired ? 1 : 0)
     }
 
     private var maximumSelectionCount: Int {
-        question.validation?.maxSelections
-            ?? question.options?.count
-            ?? 1
+        question.validation?.maxSelections ?? question.options?.count ?? 1
     }
 
     private var requiredAlertMessage: String {
@@ -91,37 +82,26 @@ struct QuestionView: View {
 
     private var multipleChoiceErrorMessage: String? {
         if didExceedMultipleChoiceMaximum {
-            return selectionMessage(
-                prefix: "Select no more than",
-                count: maximumSelectionCount
-            )
+            return selectionMessage(prefix: "Select no more than", count: maximumSelectionCount)
         }
 
-        if didAttemptSubmission,
-           draft.multipleChoiceIDs.count < minimumSelectionCount {
-            return selectionMessage(
-                prefix: "Select at least",
-                count: minimumSelectionCount
-            )
+        if didAttemptSubmission, draft.multipleChoiceIDs.count < minimumSelectionCount {
+            return selectionMessage(prefix: "Select at least", count: minimumSelectionCount)
         }
 
         return nil
     }
 
     private var isSubmitVisuallyInactive: Bool {
-        let isMissingRequiredAnswer = isRequired
-            && !evaluation.hasInput
-        let hasInvalidNumber = question.type == .number
-            && evaluation.invalidMessage != nil
+        let isMissingRequiredAnswer = isRequired && !evaluation.hasInput
+        let hasInvalidNumber = question.type == .number && evaluation.invalidMessage != nil
 
         return isMissingRequiredAnswer || hasInvalidNumber
     }
 
     private var submitButtonTitle: String {
         if isLoading {
-            return evaluation.hasInput
-                ? "Submitting…"
-                : "Skipping…"
+            return evaluation.hasInput ? "Submitting…" : "Skipping…"
         }
 
         if !isRequired && !evaluation.hasInput {
@@ -149,30 +129,19 @@ struct QuestionView: View {
                         .font(AppStyle.Fonts.questionTitle)
                         .foregroundStyle(AppStyle.Colors.textPrimary)
                         .multilineTextAlignment(.leading)
-                        .padding(
-                            .top,
-                            AppStyle.Layout.sectionSpacing
-                        )
+                        .padding(.top, AppStyle.Layout.sectionSpacing)
                         .accessibilityIdentifier("question.title")
 
                     if let description = question.description {
                         Text(description)
                             .font(AppStyle.Fonts.body)
-                            .foregroundStyle(
-                                AppStyle.Colors.textSecondary
-                            )
+                            .foregroundStyle(AppStyle.Colors.textSecondary)
                             .multilineTextAlignment(.leading)
-                            .padding(
-                                .top,
-                                AppStyle.Layout.controlSpacing
-                            )
+                            .padding(.top, AppStyle.Layout.controlSpacing)
                     }
 
                     answerControls
-                        .padding(
-                            .top,
-                            AppStyle.Layout.sectionSpacing
-                        )
+                        .padding(.top, AppStyle.Layout.sectionSpacing)
                 }
             }
 
@@ -225,7 +194,7 @@ struct QuestionView: View {
         case .multipleChoice:
             MultipleChoiceAnswers(
                 options: question.options ?? [],
-                selections: draft.multipleChoiceIDs,
+                selectedOptions: draft.multipleChoiceIDs,
                 errorMessage: multipleChoiceErrorMessage,
                 onToggle: toggleMultipleChoice
             )
@@ -250,12 +219,7 @@ struct QuestionView: View {
 
                 if !isLoading {
                     Image(systemName: "arrow.right")
-                        .font(
-                            .system(
-                                size: 14,
-                                weight: .semibold
-                            )
-                        )
+                        .font(.system(size: 14, weight: .semibold))
                 }
             }
         }
@@ -277,9 +241,7 @@ struct QuestionView: View {
 
         case .empty:
             didAttemptSubmission = true
-            submissionAlert = .required(
-                requiredAlertMessage
-            )
+            submissionAlert = .required(requiredAlertMessage)
 
         case .invalid(let message):
             didAttemptSubmission = true
@@ -291,18 +253,12 @@ struct QuestionView: View {
     }
 
     private func toggleMultipleChoice(_ optionID: String) {
-        let didToggle = draft.toggleMultipleChoice(
-            optionID,
-            maximum: maximumSelectionCount
-        )
+        let didToggle = draft.toggleMultipleChoice(optionID, maximum: maximumSelectionCount)
 
         didExceedMultipleChoiceMaximum = !didToggle
     }
 
-    private func selectionMessage(
-        prefix: String,
-        count: Int
-    ) -> String {
+    private func selectionMessage(prefix: String, count: Int) -> String {
         let noun = count == 1 ? "option" : "options"
         return "\(prefix) \(count) \(noun)."
     }

@@ -2,10 +2,14 @@
 //  HealthCheckErrorMapper.swift
 //  Financial Health Check
 //
+//  Created by Sofija Zolotarev on 7. 10. 2026..
+//
 
 import Foundation
 
+// one struct for all of the issues; all of which issues?
 struct HealthCheckIssue: Equatable {
+    // specifies what the retry button should do
     enum Recovery: Equatable {
         case retry
         case startNewSession
@@ -15,8 +19,10 @@ struct HealthCheckIssue: Equatable {
     let recovery: Recovery
 }
 
+// returns the specific issue type with a message and recovery action
 enum HealthCheckErrorMapper {
     static func map(_ error: Error) -> HealthCheckIssue? {
+        // why?
         if error is CancellationError {
             return nil
         }
@@ -31,8 +37,7 @@ enum HealthCheckErrorMapper {
 
         if let validationError = error as? SessionResponseValidationError {
             return HealthCheckIssue(
-                message: validationError.errorDescription
-                    ?? "The server returned malformed data. Please try again later.",
+                message: validationError.errorDescription ?? "The server returned malformed data. Please try again later.",
                 recovery: .retry
             )
         }
@@ -53,37 +58,22 @@ enum HealthCheckErrorMapper {
     private static func map(_ error: HTTPError) -> HealthCheckIssue {
         switch error.response?.error {
         case "VALIDATION_ERROR":
-            return retry(
-                error.response?.message
-                    ?? "That answer is not valid."
-            )
+            return retry(error.response?.message ?? "That answer is not valid.")
 
         case "RATE_LIMITED":
-            return retry(
-                "Too many requests were made. Please wait and try again."
-            )
+            return retry("Too many requests were made too quickly. Please wait a few minutes and then tryagain.")
 
         case "INVALID_QUESTION", "QUESTION_NOT_FOUND":
-            return retry(
-                "The session changed. Reload the session before trying again."
-            )
+            return retry("The session changed. Reload the session before trying again.")
 
         case "SESSION_ALREADY_COMPLETED":
-            return retry(
-                "This assessment has already been completed. Reload the session to view the result."
-            )
+            return retry("This assessment has already been completed. Reload the session to view the result.")
 
         case "SESSION_NOT_FOUND":
-            return HealthCheckIssue(
-                message: "The saved session could not be found. Start a new assessment.",
-                recovery: .startNewSession
-            )
+            return HealthCheckIssue(message: "The saved session could not be found. Start a new assessment.", recovery: .startNewSession)
 
         case "INVALID_SESSION_ID":
-            return HealthCheckIssue(
-                message: "The saved session ID is invalid.",
-                recovery: .startNewSession
-            )
+            return HealthCheckIssue(message: "The saved session ID is invalid.", recovery: .startNewSession)
 
         case "METHOD_NOT_ALLOWED":
             return retry("The method sent is not permitted.")
@@ -96,41 +86,27 @@ enum HealthCheckErrorMapper {
     private static func map(_ error: URLError) -> HealthCheckIssue? {
         switch error.code {
         case .notConnectedToInternet:
-            return retry(
-                "You appear to be offline. Check your internet connection and try again."
-            )
+            return retry("You appear to be offline. Check your internet connection and try again.")
 
         case .timedOut:
-            return retry(
-                "The server took too long to respond. Please try again."
-            )
+            return retry("The server took too long to respond. Please try again.")
 
         case .networkConnectionLost:
-            return retry(
-                "The connection to the server was lost. Please try again."
-            )
+            return retry("The connection to the server was lost. Please try again.")
 
-        case .cannotConnectToHost,
-             .cannotFindHost,
-             .dnsLookupFailed:
-            return retry(
-                "The server could not be reached. Please try again later."
-            )
+        case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
+            return retry("The server could not be reached. Please try again later.")
 
         case .cancelled:
             return nil
 
         default:
-            return retry(
-                "A network problem occurred. Check your connection and try again."
-            )
+            return retry("A network problem occurred. Check your connection and try again.")
         }
     }
 
+    // is this necessary? how is it being used and why?
     private static func retry(_ message: String) -> HealthCheckIssue {
-        HealthCheckIssue(
-            message: message,
-            recovery: .retry
-        )
+        HealthCheckIssue(message: message,recovery: .retry)
     }
 }

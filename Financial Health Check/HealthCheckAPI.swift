@@ -2,6 +2,11 @@
 //  HealthCheckAPI.swift
 //  Financial Health Check
 //
+//  Created by Sofija Zolotarev on 7. 10. 2026..
+//
+
+//  protocol that defines the networking conract
+//  this is used in the HealthCheckManager as a level of abstraction above the APIClient and allows for smooth testing
 
 import Foundation
 
@@ -16,5 +21,3 @@ protocol HealthCheckAPI {
         answer: Answer
     ) async throws -> SessionResponse
 }
-
-extension APIClient: HealthCheckAPI {}

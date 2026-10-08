@@ -2,6 +2,8 @@
 //  ServerLoadingView.swift
 //  Financial Health Check
 //
+//  Created by Sofija Zolotarev on 7. 10. 2026..
+//
 
 import SwiftUI
 
@@ -15,7 +17,7 @@ struct ServerLoadingView: View {
                 showsIcon: false
             )
 
-            Text("Waiting on the server...")
+            Text("Loading the questions...")
                 .font(AppStyle.Fonts.body)
                 .foregroundStyle(AppStyle.Colors.textSecondary)
         }

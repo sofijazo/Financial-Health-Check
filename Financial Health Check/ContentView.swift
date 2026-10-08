@@ -5,17 +5,19 @@
 //  Created by Sofija Zolotarev on 2. 10. 2026..
 //
 
+//  root view and router
 import SwiftUI
 
 struct ContentView: View {
     @StateObject private var manager: HealthCheckManager
     @State private var didFinishInitialRestore = false
-    @Namespace private var iconNamespace
+    @Namespace private var iconNamespace //specifies that introView and loading circle are one in the same
 
     init(manager: HealthCheckManager) {
-        _manager = StateObject(wrappedValue: manager)
+        _manager = StateObject(wrappedValue: manager) // what does the "_" mean here? why are we using StateObject? why are we using WrappedValue?
     }
 
+    // computed property determining when the loading screen should be shown = only in the transitions to and from IntroView
     private var isShowingServerLoading: Bool {
         !didFinishInitialRestore || (manager.isLoading && manager.phase == .idle)
     }
@@ -27,14 +29,13 @@ struct ContentView: View {
                     iconNamespace: iconNamespace
                 )
             } else {
-                
                 switch manager.phase {
                 case .idle:
                     IntroView(
                         coordinationNamespace: iconNamespace,
                         onStart: {
                             Task {
-                                await manager.startOrResume()
+                                await manager.startOrResume() // networking -> should not hold up the main thread so we use task to do it asynchronously
                             }
                         }
                     )
@@ -50,7 +51,7 @@ struct ContentView: View {
                             }
                         }
                     )
-                    .id(question.id)
+                    .id(question.id) // this way the view will get redrawn every time we get a new question
                     
                 case .completed(let result, _):
                     ResultView(
@@ -61,14 +62,14 @@ struct ContentView: View {
                             }
                         },
                         onComplete: {
-                            manager.clearSession()
+                            manager.clearSession() // why is this not enwrapped in a task too?
                         }
                     )
                 }
             }
         }
-        .animation(.easeInOut, value: manager.phase)
-        .animation(
+        .animation(.easeInOut, value: manager.phase) // what is this for and do we really need it?
+        .animation( // what is this for and do we really need it?
             .spring(response: 0.65, dampingFraction: 0.85),
             value: isShowingServerLoading
         )
@@ -84,7 +85,7 @@ struct ContentView: View {
         }
         .alert(
             "Something went wrong",
-            isPresented: Binding(
+            isPresented: Binding( // explain this binding
                 get: {
                     manager.issue != nil
                 },
@@ -95,6 +96,7 @@ struct ContentView: View {
                 }
             )
         ) {
+            //explain this further
             if manager.issue?.recovery == .startNewSession {
                 Button("Start New Session") {
                     manager.dismissError()
@@ -123,13 +125,9 @@ struct ContentView: View {
                 manager.dismissError()
             }
         } message: {
-            Text(
-                manager.issue?.message
-                    ?? "An unknown error occurred."
-            )
+            Text(manager.issue?.message ?? "An unknown error occurred.")
         }
     }
-
 }
 
 #Preview {

@@ -27,12 +27,12 @@ struct ResultView: View {
                 .padding(.top, AppStyle.Layout.sectionSpacing)
             
             VStack {
-                Text(presentation.title)
+                Text(presentation.title) // main feedback (e.g. good, fair, poor, excillent)
                     .font(AppStyle.Fonts.viewTitle)
                     .foregroundStyle(AppStyle.Colors.textPrimary)
                     .multilineTextAlignment(.center)
 
-                Text(presentation.description)
+                Text(presentation.description) // longer feedback (e.g. "Good habits, small gains still available")
                     .font(AppStyle.Fonts.body)
                     .foregroundStyle(AppStyle.Colors.textSecondary)
                     .multilineTextAlignment(.center)
@@ -42,10 +42,12 @@ struct ResultView: View {
             Spacer(minLength: AppStyle.Layout.sectionSpacing)
             
             VStack(spacing: AppStyle.Layout.controlSpacing) {
+                // takes you to the introView
                 Button("Finish", action: onComplete)
                     .buttonStyle(AppButtonStyle(kind: .primary))
                     .accessibilityIdentifier("result.finishButton")
 
+                // takes you to the QuestionView to take another quiz
                 Button(action: onRestart){
                     HStack {
                         Image(systemName: "arrow.uturn.backward")
@@ -78,10 +80,10 @@ struct ResultView: View {
                     AppStyle.Colors.primary,
                     style: StrokeStyle(
                         lineWidth: AppStyle.Layout.scoreRingWidth,
-                        lineCap: .butt // .round for a rounded end
+                        lineCap: .butt // .butt means flat ending (use .round for a rounded end)
                     )
                 )
-                .rotationEffect(.degrees(-90)) // bc it starts from the right side normally and we need it at the top
+                .rotationEffect(.degrees(-90)) // this is because it starts from the right side normally and we need it to start at the top
 
             VStack(spacing: 4) {
                 Text("\(result.score)")
@@ -101,6 +103,7 @@ struct ResultView: View {
         .onAppear {
             animatedProgress = 0
 
+            // finish the progress animation softly within 1.4s
             withAnimation(.easeOut(duration: 1.4)) {
                 animatedProgress = normalizedScore
             }
@@ -108,6 +111,7 @@ struct ResultView: View {
     }
 }
 
+// added a presentation variable to ResultCategory so that we can access title and description quicker and cleaner
 private extension ResultCategory {
     var presentation: (title: String, description: String) {
         switch self {

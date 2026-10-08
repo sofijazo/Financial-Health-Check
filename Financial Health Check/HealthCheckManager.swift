@@ -5,19 +5,21 @@
 //  Created by Sofija Zolotarev on 4. 10. 2026..
 //
 
+//  manager (view model) keeps track of the app state (error, loading or regular) and implements the start, restore, submit, reconcile, restart, and clear actions
+
 import Foundation
 import Combine
 
-// manager (view model)
-@MainActor // it has to be on the main thread bc it interacts with the ui (waiting on the server is suspended in async task so its ok)
+@MainActor // why do we have to explicitly note this? isnt it on the main thread by default?
 final class HealthCheckManager: ObservableObject {
-    // published ensures that the ui is redrawn whenever any of these values change
-    //private(set) means private setter so objects outside of the class cant write over the values but they can read tghem
+    // published -> so that that the ui is redrawn whenever any of these values change
+    // private(set) -> private setter since objects outside of the class shouldnt be allowed to write over the values (they can read them though)
     @Published private(set) var phase: HealthCheckPhase = .idle
     @Published private(set) var isLoading = false
     @Published private(set) var issue: HealthCheckIssue?
     @Published private(set) var sessionID: UUID?
 
+    // how would you call these? I want a nice comment for all of them
     private let api: any HealthCheckAPI
     private let defaults: UserDefaults
     private let sessionIDKey: String // we have both sessionID and sessionIDKey bc UserDefaults requires Strings
@@ -26,7 +28,7 @@ final class HealthCheckManager: ObservableObject {
         // to make the warning go away: apiFactory: @autoclosure () -> any HealthCheckAPI = APIClient(),
         api: any HealthCheckAPI = APIClient(),
         defaults: UserDefaults = .standard,
-        sessionIDKey: String = "activeHealthCheckSessionID" // returnHere?
+        sessionIDKey: String = "activeHealthCheckSessionID" // why this key? wont this mess up anything?
     ) {
         self.api = api
         self.defaults = defaults
@@ -39,18 +41,14 @@ final class HealthCheckManager: ObservableObject {
     }
 
     var currentQuestion: Question? {
-        guard case .question(let question, _) = phase else {
-            return nil
-        }
-
+        // checks that its the question phase and that question exists (is not nil)
+        guard case .question(let question, _) = phase else { return nil }
         return question
     }
-    
-    var completedResult: Result? {
-        guard case .completed(let result, _) = phase else {
-            return nil
-        }
 
+    var completedResult: Result? {
+        // checks that its the result phase and that result exists (is not nil)
+        guard case .completed(let result, _) = phase else { return nil }
         return result
     }
 
@@ -59,6 +57,7 @@ final class HealthCheckManager: ObservableObject {
         case .idle:
             return nil
 
+        // repeated code, is there a way to make it more susinct?
         case .question(_, let progress):
             return progress
 
@@ -68,11 +67,8 @@ final class HealthCheckManager: ObservableObject {
     }
 
     func restoreIfNeeded() async {
-        guard !isLoading else {
-            return
-        }
-
-        guard let sessionID else {
+        guard !isLoading else { return } // make sure its not currently loading? explain thsi better
+        guard let sessionID else { // make sure that session id exists otherwise return to the IntroView
             phase = .idle
             return
         }
@@ -81,11 +77,10 @@ final class HealthCheckManager: ObservableObject {
     }
 
     func startOrResume() async {
-        guard !isLoading else {
-            return
-        }
+        guard !isLoading else { return }
 
-        let id = loadOrCreateSessionID()
+        let id = loadOrCreateSessionID(startNewSession: false)
+        
         await loadSession(id)
     }
 
@@ -119,7 +114,7 @@ final class HealthCheckManager: ObservableObject {
         }
     }
 
-    // use this after an ambiguous submission failure
+    // to be used after an ambiguous submission failure
     func reconcileSession() async {
         guard !isLoading else {
             return
@@ -142,7 +137,7 @@ final class HealthCheckManager: ObservableObject {
             return
         }
 
-        let newID = replaceSessionID()
+        let newID = loadOrCreateSessionID(startNewSession: true)
 
         phase = .idle
         issue = nil
@@ -150,6 +145,7 @@ final class HealthCheckManager: ObservableObject {
         await loadSession(newID)
     }
 
+    // only used when the user clicks "finish", should it also be used for retry etc? why or why not?
     func clearSession() {
         guard !isLoading else {
             return
@@ -172,53 +168,47 @@ final class HealthCheckManager: ObservableObject {
         }
     }
 
-    private func performRequest(
-        for sessionID: UUID,
-        request: () async throws -> SessionResponse
-    ) async {
-        guard !isLoading else {
+    // accounts for the loading and error handling around a request
+    private func performRequest(for sessionID: UUID, request: () async throws -> SessionResponse) async {
+        guard !isLoading else { // return if still loading
             return
         }
 
-        isLoading = true
-        issue = nil
+        isLoading = true    // start loading
+        issue = nil         // remove any issues
 
+        // stop loading once you exit the function
         defer {
             isLoading = false
         }
 
+        // does this need to be in a do catch block? is there no simp;er way to do the same thing?
         do {
             let response = try await request()
-            phase = try response.validatedPhase(
-                expectedSessionID: sessionID
-            )
+            phase = try response.validatedPhase(expectedSessionID: sessionID)
         } catch {
             issue = HealthCheckErrorMapper.map(error)
         }
     }
 
-    private func loadOrCreateSessionID() -> UUID {
+    private func loadOrCreateSessionID(startNewSession: Bool) -> UUID {
+        // id not found/cant be decoded/new session initaiated -> make new one
+        if startNewSession || defaults.string(forKey: sessionIDKey).flatMap(UUID.init(uuidString:)) == nil  { // flatMap applies an operation on all non-nil values; the operation is make a UUID out of a uuidString
+            let newID = UUID()
+
+            sessionID = newID
+            defaults.set(newID.uuidString.lowercased(), forKey: sessionIDKey)
+
+            return newID
+        }
+        
         // its already loaded
         if let sessionID {
             return sessionID
+        }else { // load it in
+            let storedValue = defaults.string(forKey: sessionIDKey)
+            let storedID = UUID(uuidString: storedValue!)
+            return storedID!
         }
-
-        // id saved in defaults, load it in
-        if let storedValue = defaults.string(forKey: sessionIDKey),
-           let storedID = UUID(uuidString: storedValue) {
-            sessionID = storedID
-            return storedID
-        } else { // no id found, make new one
-            return replaceSessionID()
-        }
-    }
-
-    private func replaceSessionID() -> UUID {
-        let newID = UUID()
-
-        sessionID = newID
-        defaults.set(newID.uuidString.lowercased(), forKey: sessionIDKey)
-
-        return newID
     }
 }

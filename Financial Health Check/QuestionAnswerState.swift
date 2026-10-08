@@ -2,38 +2,26 @@
 //  QuestionAnswerState.swift
 //  Financial Health Check
 //
+//  Created by Sofija Zolotarev on 7. 10. 2026..
+//
 
 import Foundation
 
+// can this function not be shorter and simpler?
 enum QuestionNumberParser {
-    static func parse(
-        _ text: String,
-        decimalSeparator: String = Locale.current.decimalSeparator ?? "."
-    ) -> Double? {
-        let trimmedText = text.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
+    static func parse(_ text: String, decimalSeparator: String = Locale.current.decimalSeparator ?? ".") -> Double? {
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        guard !trimmedText.isEmpty else {
+        guard !trimmedText.isEmpty else { return nil } // make sure there is something there after trimming
+
+        let allowedCharacters = CharacterSet.decimalDigits.union(CharacterSet(charactersIn: decimalSeparator)) // allow digits and come/dot
+
+        // what does this guard mean? do we really need it?
+        guard trimmedText.unicodeScalars.allSatisfy(allowedCharacters.contains) else {
             return nil
         }
 
-        let allowedCharacters = CharacterSet.decimalDigits.union(
-            CharacterSet(charactersIn: decimalSeparator + "+-")
-        )
-
-        guard trimmedText.unicodeScalars.allSatisfy(
-            allowedCharacters.contains
-        ) else {
-            return nil
-        }
-
-        let normalizedText = decimalSeparator == "."
-            ? trimmedText
-            : trimmedText.replacingOccurrences(
-                of: decimalSeparator,
-                with: "."
-            )
+        let normalizedText = decimalSeparator == "." ? trimmedText : trimmedText.replacingOccurrences(of: decimalSeparator, with: ".") // translate "," to "." if need be
 
         guard let value = Double(normalizedText), value.isFinite else {
             return nil
@@ -48,10 +36,8 @@ struct QuestionAnswerDraft {
     var multipleChoiceIDs: Set<String> = []
     var numberText = ""
 
-    mutating func toggleMultipleChoice(
-        _ optionID: String,
-        maximum: Int
-    ) -> Bool {
+    // why mutating?
+    mutating func toggleMultipleChoice(_ optionID: String, maximum: Int) -> Bool {
         if multipleChoiceIDs.remove(optionID) != nil {
             return true
         }
@@ -65,6 +51,7 @@ struct QuestionAnswerDraft {
     }
 }
 
+// explain this one
 struct QuestionAnswerEvaluation {
     enum Status {
         case empty
@@ -85,59 +72,36 @@ struct QuestionAnswerEvaluation {
 }
 
 enum QuestionAnswerEvaluator {
-    static func evaluate(
-        _ draft: QuestionAnswerDraft,
-        for question: Question
-    ) -> QuestionAnswerEvaluation {
+    static func evaluate(_ draft: QuestionAnswerDraft, for question: Question) -> QuestionAnswerEvaluation {
         switch question.type {
         case .singleChoice:
             return evaluateSingleChoice(draft)
 
         case .multipleChoice:
-            return evaluateMultipleChoice(
-                draft,
-                for: question
-            )
+            return evaluateMultipleChoice(draft, for: question)
 
         case .number:
             return evaluateNumber(draft, for: question)
         }
     }
 
-    private static func evaluateSingleChoice(
-        _ draft: QuestionAnswerDraft
-    ) -> QuestionAnswerEvaluation {
+    private static func evaluateSingleChoice(_ draft: QuestionAnswerDraft) -> QuestionAnswerEvaluation {
         guard let optionID = draft.singleChoiceID else {
-            return QuestionAnswerEvaluation(
-                hasInput: false,
-                status: .empty
-            )
+            return QuestionAnswerEvaluation(hasInput: false, status: .empty)
         }
 
-        return QuestionAnswerEvaluation(
-            hasInput: true,
-            status: .valid(.singleChoice(optionID))
-        )
+        return QuestionAnswerEvaluation(hasInput: true, status: .valid(.singleChoice(optionID)))
     }
 
-    private static func evaluateMultipleChoice(
-        _ draft: QuestionAnswerDraft,
-        for question: Question
-    ) -> QuestionAnswerEvaluation {
+    private static func evaluateMultipleChoice(_ draft: QuestionAnswerDraft, for question: Question) -> QuestionAnswerEvaluation {
         let selections = draft.multipleChoiceIDs
 
         guard !selections.isEmpty else {
-            return QuestionAnswerEvaluation(
-                hasInput: false,
-                status: .empty
-            )
+            return QuestionAnswerEvaluation(hasInput: false, status: .empty)
         }
 
-        let minimum = question.validation?.minSelections
-            ?? (question.validation?.required == true ? 1 : 0)
-        let maximum = question.validation?.maxSelections
-            ?? question.options?.count
-            ?? 1
+        let minimum = question.validation?.minSelections ?? (question.validation?.required == true ? 1 : 0)
+        let maximum = question.validation?.maxSelections ?? question.options?.count ?? 1
 
         guard selections.count >= minimum else {
             return QuestionAnswerEvaluation(
@@ -171,10 +135,7 @@ enum QuestionAnswerEvaluator {
         )
     }
 
-    private static func evaluateNumber(
-        _ draft: QuestionAnswerDraft,
-        for question: Question
-    ) -> QuestionAnswerEvaluation {
+    private static func evaluateNumber(_ draft: QuestionAnswerDraft, for question: Question) -> QuestionAnswerEvaluation {
         let text = draft.numberText.trimmingCharacters(
             in: .whitespacesAndNewlines
         )
@@ -196,9 +157,7 @@ enum QuestionAnswerEvaluator {
         let minimum = question.validation?.min
         let maximum = question.validation?.max
 
-        if let minimum,
-           let maximum,
-           value < minimum || value > maximum {
+        if let minimum, let maximum, value < minimum || value > maximum {
             return QuestionAnswerEvaluation(
                 hasInput: true,
                 status: .invalid(
@@ -231,10 +190,7 @@ enum QuestionAnswerEvaluator {
         )
     }
 
-    private static func selectionMessage(
-        prefix: String,
-        count: Int
-    ) -> String {
+    private static func selectionMessage(prefix: String, count: Int) -> String {
         let noun = count == 1 ? "option" : "options"
         return "\(prefix) \(count) \(noun)."
     }

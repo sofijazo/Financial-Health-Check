@@ -19,7 +19,7 @@ struct IntroView: View {
             )
             .padding(.top, 48)
             
-            Text("How healthy are your financies?") // "your" is in the second row with the 'financies" which is not how the prototype looks; returnHere
+            Text("How healthy are your financies?") // why is "your" is in the second row with the 'financies" - this is not how the prototype looks -> can we fix it somehow?
                 .font(AppStyle.Fonts.viewTitle)
                 .foregroundStyle(AppStyle.Colors.textPrimary)
                 .multilineTextAlignment(.center)
@@ -51,17 +51,11 @@ struct IntroView: View {
     
 }
 
-private struct IntroViewPreview: View {
-    @Namespace private var iconNamespace
-
-    var body: some View {
-        IntroView(
-            coordinationNamespace: iconNamespace,
-            onStart: {}
-        )
-    }
-}
-
 #Preview {
-    IntroViewPreview()
+    @Previewable @Namespace var iconNamespace
+
+    IntroView(
+        coordinationNamespace: iconNamespace,
+        onStart: {}
+    )
 }

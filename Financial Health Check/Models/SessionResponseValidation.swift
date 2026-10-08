@@ -1,5 +1,5 @@
 //
-//  SessionResponseAndValidation.swift
+//  SessionResponseValidation.swift
 //  Financial Health Check
 //
 //  Created by Sofija Zolotarev on 8. 10. 2026..
@@ -19,8 +19,8 @@ enum SessionResponseValidationError: LocalizedError {
     case invalidSelectionLimits
     case invalidNumberRange
     case invalidResultScore
-
-    var errorDescription: String? {
+    
+    var errorDescription: String? { // computed property for the descrpition of each error option
         switch self {
         case .mismatchedSession:
             return "The server returned a different session than the one we have saved locally."
@@ -60,11 +60,12 @@ enum SessionResponseValidationError: LocalizedError {
 
 extension SessionResponse {
     func validatedPhase(expectedSessionID: UUID) throws -> HealthCheckPhase {
-        // is the id we have the one that is stored?
+        // check if the id we have is the one that is stored
         guard sessionID == expectedSessionID else {
             throw SessionResponseValidationError.mismatchedSession(expected: expectedSessionID, received: sessionID)
         }
 
+        // check that the progress is valid
         guard progress.current >= 0, progress.total > 0, progress.current <= progress.total else {
             throw SessionResponseValidationError.invalidProgress
         }
@@ -114,29 +115,34 @@ private extension Question {
     func validateForDisplay() throws {
         switch type {
         case .singleChoice:
-            _ = try validatedOptions()
+            try validatedOptions()
 
         case .multipleChoice:
             let options = try validatedOptions()
-            let minimum = validation?.minSelections ?? (validation?.required == true ? 1 : 0)
+            let minimum = validation?.minSelections ?? (validation?.required == true ? 1 : 0) // if the question is not required then we do not need any answer, otherwise one anser is sufficent
             let maximum = validation?.maxSelections ?? options.count
 
+            // checks that the max and min for the selected options are valid
             guard minimum >= 0, maximum >= 0, minimum <= maximum, maximum <= options.count else {
                 throw SessionResponseValidationError.invalidSelectionLimits
             }
 
         case .number:
+            // checks that the min is not hogher then the max
             if let minimum = validation?.min, let maximum = validation?.max, minimum > maximum {
                 throw SessionResponseValidationError.invalidNumberRange
             }
         }
     }
 
+    @discardableResult // we use this because sometimes we just want to see if this function throws and we do not need teh actual options
     func validatedOptions() throws -> [QuestionOption] {
+        // checks if the options even exist
         guard let options, !options.isEmpty else {
             throw SessionResponseValidationError.missingQuestionOptions
         }
 
+        // checks that there are no duplicate options by mapping their ids
         guard Set(options.map(\.id)).count == options.count else {
             throw SessionResponseValidationError.duplicateQuestionOptionIDs
         }

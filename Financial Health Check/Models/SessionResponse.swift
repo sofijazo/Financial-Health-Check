@@ -5,9 +5,10 @@
 //  Created by Sofija Zolotarev on 3. 10. 2026..
 //
 
+//  decoding the server response so that we can actually use its values
+
 import Foundation
 
-// decodable -> type can be decoded from JSON;
 struct SessionResponse: Decodable {
     let sessionID: UUID
     let status: Status
@@ -15,9 +16,8 @@ struct SessionResponse: Decodable {
     let result: Result?
     let progress: Progress
     
-    // we need the coding keys bc sessionID is not the exact same name as what api says so we gotta translate it to sessionId
     enum CodingKeys: String, CodingKey {
-        case sessionID = "sessionId"
+        case sessionID = "sessionId" // the names must fully match the API specification in order to be understood
         case status
         case question
         case result
@@ -25,6 +25,7 @@ struct SessionResponse: Decodable {
     }
 }
 
+//  quatable so that we can compare them with a "==" later
 enum Status: String, Decodable, Equatable {
     case inProgress = "in_progress"
     case completed
@@ -50,6 +51,7 @@ enum QuestionType: String, Decodable, Equatable {
     case number = "number"
 }
 
+// identifiable so that we can use foreach later
 struct QuestionOption: Decodable, Equatable, Identifiable {
     let id: String
     let title: String
@@ -68,14 +70,14 @@ struct Result: Decodable, Equatable {
     let category: ResultCategory
 }
 
-enum ResultCategory: String, Decodable, Equatable {
+enum ResultCategory: String, Decodable {
     case poor
     case fair
     case good
     case excellent
 }
 
-struct APIErrorResponse: Decodable, Equatable {
+struct APIErrorResponse: Decodable {
     let error: String
     let field: String?
     let message: String?
