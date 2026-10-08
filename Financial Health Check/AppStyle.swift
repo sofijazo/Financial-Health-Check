@@ -41,7 +41,6 @@ enum AppStyle {
         static let answerIcon = Font.system(size: 20)
     }
 
-    // bit arbitrary; returnHere
     enum Layout {
         static let compactSpacing: CGFloat = 4
         static let inlineSpacing: CGFloat = 8

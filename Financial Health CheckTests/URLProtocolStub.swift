@@ -14,7 +14,7 @@ final class URLProtocolStub: URLProtocol {
     // URLSession creates the protocol instance itself, so the configured handler must be reachable through type-level state.
     // nonisolated(unsafe) only suppresses concurrency checking; serialized API tests and careful reset are what make this shared state safe here.
     nonisolated(unsafe) //chill bc I wont use this handler anywhere else
-    static var handler: Handler? //static?; returnHere
+    static var handler: Handler? 
 
     override class func canInit(
         with request: URLRequest
