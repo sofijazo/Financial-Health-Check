@@ -19,7 +19,7 @@ struct IntroView: View {
             )
             .padding(.top, 48)
             
-            Text("How healthy are your financies?") // why is "your" is in the second row with the 'financies" - this is not how the prototype looks -> can we fix it somehow?
+            Text("How healthy are your financies?") 
                 .font(AppStyle.Fonts.viewTitle)
                 .foregroundStyle(AppStyle.Colors.textPrimary)
                 .multilineTextAlignment(.center)

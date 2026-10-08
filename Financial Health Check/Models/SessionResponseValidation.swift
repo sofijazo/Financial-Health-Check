@@ -59,6 +59,7 @@ enum SessionResponseValidationError: LocalizedError {
 }
 
 extension SessionResponse {
+    // treat the server response as untrusted until its fields form one coherent phase that the UI can safely render
     func validatedPhase(expectedSessionID: UUID) throws -> HealthCheckPhase {
         // check if the id we have is the one that is stored
         guard sessionID == expectedSessionID else {
@@ -119,11 +120,9 @@ private extension Question {
 
         case .multipleChoice:
             let options = try validatedOptions()
-            let minimum = validation?.minSelections ?? (validation?.required == true ? 1 : 0) // if the question is not required then we do not need any answer, otherwise one anser is sufficent
-            let maximum = validation?.maxSelections ?? options.count
 
             // checks that the max and min for the selected options are valid
-            guard minimum >= 0, maximum >= 0, minimum <= maximum, maximum <= options.count else {
+            guard minimumSelectionCount >= 0, maximumSelectionCount >= 0, minimumSelectionCount <= maximumSelectionCount, maximumSelectionCount <= options.count else {
                 throw SessionResponseValidationError.invalidSelectionLimits
             }
 
@@ -148,5 +147,21 @@ private extension Question {
         }
 
         return options
+    }
+}
+
+extension Question {
+    var isRequired: Bool {
+        validation?.required == true
+    }
+
+    var minimumSelectionCount: Int {
+        validation?.minSelections ?? (isRequired ? 1 : 0)
+    }
+
+    var maximumSelectionCount: Int {
+        validation?.maxSelections
+            ?? options?.count
+            ?? 1
     }
 }

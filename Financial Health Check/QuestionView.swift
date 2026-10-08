@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-// give an alert when the user tries to press a diabled submit button
+// give an alert when the user tries to press a disabled submit button
 private enum QuestionSubmissionAlert: Identifiable {
     // its disabled either because the user is entering an invalid input or none at all
     case required(String)
@@ -47,19 +47,7 @@ struct QuestionView: View {
     let onSubmit: (Answer) -> Void
 
     private var evaluation: QuestionAnswerEvaluation {
-        QuestionAnswerEvaluator.evaluate(draft,for: question)
-    }
-
-    private var isRequired: Bool {
-        question.validation?.required == true
-    }
-
-    private var minimumSelectionCount: Int {
-        question.validation?.minSelections ?? (isRequired ? 1 : 0)
-    }
-
-    private var maximumSelectionCount: Int {
-        question.validation?.maxSelections ?? question.options?.count ?? 1
+        QuestionAnswerEvaluator.evaluate(draft, for: question)
     }
 
     private var requiredAlertMessage: String {
@@ -82,18 +70,18 @@ struct QuestionView: View {
 
     private var multipleChoiceErrorMessage: String? {
         if didExceedMultipleChoiceMaximum {
-            return selectionMessage(prefix: "Select no more than", count: maximumSelectionCount)
+            return selectionMessage(prefix: "Select no more than", count: question.maximumSelectionCount)
         }
 
-        if didAttemptSubmission, draft.multipleChoiceIDs.count < minimumSelectionCount {
-            return selectionMessage(prefix: "Select at least", count: minimumSelectionCount)
+        if didAttemptSubmission, draft.multipleChoiceIDs.count < question.minimumSelectionCount {
+            return selectionMessage(prefix: "Select at least", count: question.minimumSelectionCount)
         }
 
         return nil
     }
 
     private var isSubmitVisuallyInactive: Bool {
-        let isMissingRequiredAnswer = isRequired && !evaluation.hasInput
+        let isMissingRequiredAnswer = question.isRequired && !evaluation.hasInput
         let hasInvalidNumber = question.type == .number && evaluation.invalidMessage != nil
 
         return isMissingRequiredAnswer || hasInvalidNumber
@@ -104,7 +92,7 @@ struct QuestionView: View {
             return evaluation.hasInput ? "Submitting…" : "Skipping…"
         }
 
-        if !isRequired && !evaluation.hasInput {
+        if !question.isRequired && !evaluation.hasInput {
             return "Skip"
         }
 
@@ -112,7 +100,7 @@ struct QuestionView: View {
     }
 
     private var submitAccessibilityHint: String {
-        if isRequired && !evaluation.hasInput {
+        if question.isRequired && !evaluation.hasInput {
             return requiredAlertMessage
         }
 
@@ -163,9 +151,7 @@ struct QuestionView: View {
 
     private var questionProgress: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(
-                "Question \(progress.current) of \(progress.total)"
-            )
+            Text("Question \(progress.current) of \(progress.total)")
             .font(AppStyle.Fonts.caption)
             .foregroundStyle(AppStyle.Colors.textSecondary)
 
@@ -236,7 +222,7 @@ struct QuestionView: View {
         case .valid(let answer):
             onSubmit(answer)
 
-        case .empty where !isRequired:
+        case .empty where !question.isRequired:
             onSubmit(.skipped)
 
         case .empty:
@@ -253,7 +239,7 @@ struct QuestionView: View {
     }
 
     private func toggleMultipleChoice(_ optionID: String) {
-        let didToggle = draft.toggleMultipleChoice(optionID, maximum: maximumSelectionCount)
+        let didToggle = draft.toggleMultipleChoice(optionID, maximum: question.maximumSelectionCount)
 
         didExceedMultipleChoiceMaximum = !didToggle
     }

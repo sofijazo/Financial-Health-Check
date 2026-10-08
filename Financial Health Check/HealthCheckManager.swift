@@ -10,25 +10,24 @@
 import Foundation
 import Combine
 
-@MainActor // why do we have to explicitly note this? isnt it on the main thread by default?
 final class HealthCheckManager: ObservableObject {
     // published -> so that that the ui is redrawn whenever any of these values change
     // private(set) -> private setter since objects outside of the class shouldnt be allowed to write over the values (they can read them though)
     @Published private(set) var phase: HealthCheckPhase = .idle
     @Published private(set) var isLoading = false
     @Published private(set) var issue: HealthCheckIssue?
-    @Published private(set) var sessionID: UUID?
+    
+    private(set) var sessionID: UUID?
 
-    // how would you call these? I want a nice comment for all of them
+    // injected dependencies
     private let api: any HealthCheckAPI
     private let defaults: UserDefaults
     private let sessionIDKey: String // we have both sessionID and sessionIDKey bc UserDefaults requires Strings
 
     init(
-        // to make the warning go away: apiFactory: @autoclosure () -> any HealthCheckAPI = APIClient(),
         api: any HealthCheckAPI = APIClient(),
         defaults: UserDefaults = .standard,
-        sessionIDKey: String = "activeHealthCheckSessionID" // why this key? wont this mess up anything?
+        sessionIDKey: String = "activeHealthCheckSessionID"
     ) {
         self.api = api
         self.defaults = defaults
@@ -57,17 +56,15 @@ final class HealthCheckManager: ObservableObject {
         case .idle:
             return nil
 
-        // repeated code, is there a way to make it more susinct?
-        case .question(_, let progress):
+        case .question(_, let progress), .completed(_, let progress):
             return progress
 
-        case .completed(_, let progress):
-            return progress
         }
     }
 
     func restoreIfNeeded() async {
-        guard !isLoading else { return } // make sure its not currently loading? explain thsi better
+        // requests own loading state and we check that one is not already in motion this way so that we dont end up with race conditions
+        guard !isLoading else { return }
         guard let sessionID else { // make sure that session id exists otherwise return to the IntroView
             phase = .idle
             return
@@ -91,16 +88,14 @@ final class HealthCheckManager: ObservableObject {
 
         guard let sessionID else {
             issue = HealthCheckIssue(
-                message: "There is no active session saved. Restart.",
-                recovery: .startNewSession
+                recovery: .startNewSession, message: "There is no active session saved. Restart."
             )
             return
         }
 
         guard case .question(let question, _) = phase else {
             issue = HealthCheckIssue(
-                message: "Could not find the question. No question saved. Restart.",
-                recovery: .startNewSession
+                recovery: .startNewSession, message: "Could not find the question. No question saved. Restart."
             )
             return
         }
@@ -122,8 +117,7 @@ final class HealthCheckManager: ObservableObject {
 
         guard let sessionID else {
             issue = HealthCheckIssue(
-                message: "There is no active session.",
-                recovery: .startNewSession
+                recovery: .startNewSession, message: "There is no active session."
             )
             return
         }
@@ -145,7 +139,7 @@ final class HealthCheckManager: ObservableObject {
         await loadSession(newID)
     }
 
-    // only used when the user clicks "finish", should it also be used for retry etc? why or why not?
+    // used when the user clicks "finish"
     func clearSession() {
         guard !isLoading else {
             return
@@ -182,7 +176,6 @@ final class HealthCheckManager: ObservableObject {
             isLoading = false
         }
 
-        // does this need to be in a do catch block? is there no simp;er way to do the same thing?
         do {
             let response = try await request()
             phase = try response.validatedPhase(expectedSessionID: sessionID)

@@ -14,7 +14,7 @@ struct APIClient: HealthCheckAPI {
     private let urlSession: URLSession
     
     init(
-        baseURL: URL = URL(string: "https://api.peakers.workers.dev")!, // the given url for contacting the server
+        baseURL: URL = URL(string: "https://api.peakers.workers.dev")!, // the peaks-provided url for contacting the server
         urlSession: URLSession = .shared
     ){
         self.baseURL = baseURL
@@ -31,7 +31,7 @@ struct APIClient: HealthCheckAPI {
         request.timeoutInterval = 30 // so we dont query forever
         request.setValue("application/json",forHTTPHeaderField: "Accept") //tells the server that you expect a json back
         
-        return try await perform(request) // perform is gonna communicate with teh server so we cant have the main thread stall -> use await
+        return try await perform(request) // perform is gonna communicate with the server so we cant have the main thread stall -> use await
     }
     
     // submit an answer request to the server; making the request and performing it is separate for testing purposes
@@ -46,7 +46,7 @@ struct APIClient: HealthCheckAPI {
         let (data, response) = try await urlSession.data(for: request)
         
         // enwrap the response body in a guard because we cant continue unless we have a valid response
-        guard let httpResponse = response as? HTTPURLResponse else { //as? because we are not sure yet that the response is not nil
+        guard let httpResponse = response as? HTTPURLResponse else { //as? in case it is not an http response
             throw URLError(.badServerResponse)
         }
             
@@ -71,9 +71,8 @@ struct APIClient: HealthCheckAPI {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 30
-        // do we really need both of these setValue applications?
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept") // we accept a json back
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type") // this time we actually have a body to send and thats why we need to specify that it is a json
 
         // wrap it all up in the SessionRequest format
         let submission = SessionRequest(questionID: questionID, answer: answer)
@@ -104,8 +103,7 @@ struct HTTPError: Error, LocalizedError {
     let statusCode: Int
     let response: APIErrorResponse?
 
-    // are you sure that this property is ever even used? where? if not why, why not? should we get rid of it?
-    // computed property discribing the error
+    // computed property discribing the error (used through error.localizedDescription in HealthCheckErrorMapper because LocalizedError exposes this value to Foundation)
     var errorDescription: String? {
         // if the error contains a user-readable message, then use that
         if let message = response?.message, !message.isEmpty {

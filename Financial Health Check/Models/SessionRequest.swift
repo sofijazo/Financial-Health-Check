@@ -26,7 +26,7 @@ enum Answer: Encodable {
     case skipped
     
     func encode(to encode: Encoder) throws {
-        var container = encode.singleValueContainer() // singleValueContainer since its one value each time; do we really need this tho? also what about the array of strings for multipleChoice?
+        var container = encode.singleValueContainer() // singleValueContainer treats each input as a single json value
         
         switch self {
         case .singleChoice(let value):

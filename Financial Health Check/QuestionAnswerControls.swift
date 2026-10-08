@@ -57,7 +57,7 @@ struct MultipleChoiceAnswers: View {
                 .buttonStyle(
                     AnswerOptionStyle(isSelected: isSelected) // the custom look for a button we made
                 )
-                // what does this mean and do we really need it?
+                // used to explain to VoiceOver what is selected (needed here bc the button selection is custom)
                 .accessibilityAddTraits(
                     isSelected ? .isSelected : []
                 )

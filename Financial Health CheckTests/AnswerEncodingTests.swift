@@ -76,6 +76,7 @@ struct AnswerEncodingTests {
         let data = try JSONEncoder().encode(request)
 
         // JSONEncoder.encode makes JSON properly but its gonna be hard to inspect it; we use JSONSrialization jere so that we can later type simply json["answer"]
+        // In other words, this turns the encoded bytes back into test-friendly Foundation collections without changing the JSON being tested.
         return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 }

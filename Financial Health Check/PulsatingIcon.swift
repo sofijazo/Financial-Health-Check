@@ -39,18 +39,16 @@ struct PulsatingIcon: View {
                 in: namespace
             )
             
-            // add the custom growth icon on top
-            // this appears only for the introView, how do we make sure of that?
             Image("growthIcon")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 64, height: 64)
-                .matchedGeometryEffect(     // why are using matchedGeometryEffect here again?
+                .matchedGeometryEffect( // for the icon inside the circle so that it doesnt disappear ubruptly
                     id: "pulsating-icon-icon",
                     in: namespace
                 )
                 .scaleEffect(showsIcon ? 1 : 0.8)
-                .opacity(showsIcon ? 1 : 0)
+                .opacity(showsIcon ? 1 : 0) //  we should show the icon depending on weather or not we are in introView
         }
         .frame(
             width: AppStyle.Layout.pulsatingHaloSize,

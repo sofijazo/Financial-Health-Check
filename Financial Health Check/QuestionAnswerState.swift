@@ -7,7 +7,6 @@
 
 import Foundation
 
-// can this function not be shorter and simpler?
 enum QuestionNumberParser {
     static func parse(_ text: String, decimalSeparator: String = Locale.current.decimalSeparator ?? ".") -> Double? {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -16,7 +15,7 @@ enum QuestionNumberParser {
 
         let allowedCharacters = CharacterSet.decimalDigits.union(CharacterSet(charactersIn: decimalSeparator)) // allow digits and come/dot
 
-        // what does this guard mean? do we really need it?
+        // checks every character and exits unless they are all digits or the permitted decimal separator
         guard trimmedText.unicodeScalars.allSatisfy(allowedCharacters.contains) else {
             return nil
         }
@@ -36,7 +35,7 @@ struct QuestionAnswerDraft {
     var multipleChoiceIDs: Set<String> = []
     var numberText = ""
 
-    // why mutating?
+    // mutating because QuestionAnswerDraft is a value type, and this method changes its multipleChoiceIDs property
     mutating func toggleMultipleChoice(_ optionID: String, maximum: Int) -> Bool {
         if multipleChoiceIDs.remove(optionID) != nil {
             return true
@@ -51,7 +50,7 @@ struct QuestionAnswerDraft {
     }
 }
 
-// explain this one
+// evaluation gives the view one source of truth: no answer, a svalid answer, or an invalid value with a message
 struct QuestionAnswerEvaluation {
     enum Status {
         case empty
@@ -100,28 +99,25 @@ enum QuestionAnswerEvaluator {
             return QuestionAnswerEvaluation(hasInput: false, status: .empty)
         }
 
-        let minimum = question.validation?.minSelections ?? (question.validation?.required == true ? 1 : 0)
-        let maximum = question.validation?.maxSelections ?? question.options?.count ?? 1
-
-        guard selections.count >= minimum else {
+        guard selections.count >= question.minimumSelectionCount else {
             return QuestionAnswerEvaluation(
                 hasInput: true,
                 status: .invalid(
                     selectionMessage(
                         prefix: "Select at least",
-                        count: minimum
+                        count: question.minimumSelectionCount
                     )
                 )
             )
         }
 
-        guard selections.count <= maximum else {
+        guard selections.count <= question.maximumSelectionCount else {
             return QuestionAnswerEvaluation(
                 hasInput: true,
                 status: .invalid(
                     selectionMessage(
                         prefix: "Select no more than",
-                        count: maximum
+                        count: question.maximumSelectionCount
                     )
                 )
             )

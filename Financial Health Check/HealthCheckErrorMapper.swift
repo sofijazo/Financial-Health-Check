@@ -7,22 +7,22 @@
 
 import Foundation
 
-// one struct for all of the issues; all of which issues?
+// translation of the networking, decoding, response-validation, and unexpected errors into user-readable text
 struct HealthCheckIssue: Equatable {
     // specifies what the retry button should do
     enum Recovery: Equatable {
         case retry
         case startNewSession
     }
-
-    let message: String
+    
     let recovery: Recovery
+    let message: String
 }
 
 // returns the specific issue type with a message and recovery action
 enum HealthCheckErrorMapper {
     static func map(_ error: Error) -> HealthCheckIssue? {
-        // why?
+        // if the task was cancelled intentionally by the app and not the user -> do nothing
         if error is CancellationError {
             return nil
         }
@@ -37,21 +37,18 @@ enum HealthCheckErrorMapper {
 
         if let validationError = error as? SessionResponseValidationError {
             return HealthCheckIssue(
-                message: validationError.errorDescription ?? "The server returned malformed data. Please try again later.",
-                recovery: .retry
+                recovery: .retry, message: validationError.errorDescription ?? "The server returned malformed data. Please try again later."
             )
         }
 
         if error is DecodingError {
             return HealthCheckIssue(
-                message: "The server returned an unexpected response that we can't decode.",
-                recovery: .retry
+                recovery: .retry, message: "The server returned an unexpected response that we can't decode."
             )
         }
 
         return HealthCheckIssue(
-            message: "There has been an unexpected error. Please try again later.",
-            recovery: .retry
+            recovery: .retry, message: "There has been an unexpected error. Please try again later."
         )
     }
 
@@ -70,10 +67,10 @@ enum HealthCheckErrorMapper {
             return retry("This assessment has already been completed. Reload the session to view the result.")
 
         case "SESSION_NOT_FOUND":
-            return HealthCheckIssue(message: "The saved session could not be found. Start a new assessment.", recovery: .startNewSession)
+            return HealthCheckIssue(recovery: .startNewSession, message: "The saved session could not be found. Start a new assessment.")
 
         case "INVALID_SESSION_ID":
-            return HealthCheckIssue(message: "The saved session ID is invalid.", recovery: .startNewSession)
+            return HealthCheckIssue(recovery: .startNewSession, message: "The saved session ID is invalid.")
 
         case "METHOD_NOT_ALLOWED":
             return retry("The method sent is not permitted.")
@@ -105,8 +102,7 @@ enum HealthCheckErrorMapper {
         }
     }
 
-    // is this necessary? how is it being used and why?
     private static func retry(_ message: String) -> HealthCheckIssue {
-        HealthCheckIssue(message: message,recovery: .retry)
+        HealthCheckIssue(recovery: .retry, message: message)
     }
 }

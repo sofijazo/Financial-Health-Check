@@ -13,7 +13,8 @@ enum AppConfiguration {
     @MainActor
     static func makeHealthCheckManager() -> HealthCheckManager {
     #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-ui-testing") { // what is processInfo and PocessInfo?
+        // ProcessInfo is Foundation type describing the running process.; processInfo is its shared instance; arguments contains app launch arguments, including -ui-testing
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
             return makeUITestManager()
         }
     #endif
@@ -23,25 +24,26 @@ enum AppConfiguration {
 
 #if DEBUG
 private extension AppConfiguration {
-    static let uiTestDefaultsSuite = "com.szo.FinancialHealthCheck.UITests" // why this name?
+    static let uiTestDefaultsSuite = "FinancialHealthCheckUITests"
 
     @MainActor
     static func makeUITestManager() -> HealthCheckManager {
-        // do we create a user defaults suite here? what is a suite in this case?
+        // we create a suite here in order to keep this data separate from the real persistent data
         guard let defaults = UserDefaults(suiteName: uiTestDefaultsSuite) else {
             preconditionFailure("Could not create isolated storage for ui testing.")
         }
 
-        // and then we clean it here, making usre its fully empty?
+        // making sure to empty it before the current test starts
         defaults.removePersistentDomain(forName: uiTestDefaultsSuite)
 
-        let scenarioName = ProcessInfo.processInfo.environment["UI_TEST_SCENARIO"] // why do we need scenario name? how is it used?
-        let scenario = UITestScenario(rawValue: scenarioName ?? "") ?? .happyPath // why do we need thsi varioable?
+        // the test puts this value in the app's launch environment to choose which deterministic fake server behavior it needs
+        let scenarioName = ProcessInfo.processInfo.environment["UI_TEST_SCENARIO"]
+        // converting that string into an enum to prevent random names
+        let scenario = UITestScenario(rawValue: scenarioName ?? "") ?? .happyPath
 
         return HealthCheckManager(
             api: UITestHealthCheckAPI(scenario: scenario),
-            defaults: defaults,
-            sessionIDKey: "uiTestSessionID" // why this key?
+            sessionIDKey: "uiTestSessionID"
         )
     }
 }
@@ -59,9 +61,7 @@ private actor UITestHealthCheckAPI: HealthCheckAPI {
         self.scenario = scenario
     }
 
-    func startOrResume(
-        sessionID: UUID
-    ) async throws -> SessionResponse {
+    func startOrResume(sessionID: UUID) async throws -> SessionResponse {
         if scenario == .offline {
             throw URLError(.notConnectedToInternet)
         }
@@ -75,11 +75,7 @@ private actor UITestHealthCheckAPI: HealthCheckAPI {
         )
     }
 
-    func submit(
-        sessionID: UUID,
-        questionID: String,
-        answer: Answer
-    ) async throws -> SessionResponse {
+    func submit(sessionID: UUID, questionID: String, answer: Answer) async throws -> SessionResponse {
         if scenario == .offline {
             throw URLError(.notConnectedToInternet)
         }
@@ -145,11 +141,9 @@ private actor UITestHealthCheckAPI: HealthCheckAPI {
                 )
             )
 
-        // what is preconditionedFailure? why do we use it here and is this teh standard way of coding this?
+        // if we reach this branch its a programming error (the offline scenario is meant to throw before a question is requested)
         case .offline:
-            preconditionFailure(
-                "The offline scenario should fail before producing a question."
-            )
+            preconditionFailure("There has been a programming error. The offline scenario should fail before producing a question.")
         }
     }
 }

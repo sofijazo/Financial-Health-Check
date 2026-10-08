@@ -269,6 +269,7 @@ struct HealthCheckManagerTests {
         }
 
         // its not completed yet tho
+        // The submitted fixture actually returns a completed response, so these assertions verify the manager's transition into the completed phase.
         #expect(manager.completedResult?.score == 78)
         #expect(manager.completedResult?.category == .good)
         #expect(manager.isLoading == false)
