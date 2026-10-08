@@ -122,6 +122,7 @@ final class HealthCheckManager: ObservableObject {
             return
         }
 
+        // ask what the server currently has instead of resending an answer it may already have accepted
         await loadSession(sessionID)
     }
 
@@ -178,6 +179,7 @@ final class HealthCheckManager: ObservableObject {
 
         do {
             let response = try await request()
+            // only publish server data after the related fields have been checked as one complete state
             phase = try response.validatedPhase(expectedSessionID: sessionID)
         } catch {
             issue = HealthCheckErrorMapper.map(error)

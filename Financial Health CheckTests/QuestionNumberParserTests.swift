@@ -36,6 +36,13 @@ struct QuestionNumberParserTests {
                 decimalSeparator: "."
             ) == -12.5
         )
+
+        #expect(
+            QuestionNumberParser.parse(
+                "-12,5",
+                decimalSeparator: ","
+            ) == -12.5
+        )
     }
 
     @Test(

@@ -16,7 +16,8 @@ struct NumberAnswerField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Enter a number", text: $text)
-                .keyboardType(.decimalPad)
+                // decimalPad has no minus key, so this still feels numeric while allowing negative answers
+                .keyboardType(.numbersAndPunctuation)
                 .textFieldStyle( // to make it look like the design
                     AppTextFieldStyle( isError: errorMessage != nil) // the custom look made
                 )

@@ -81,6 +81,7 @@ struct QuestionView: View {
     }
 
     private var isSubmitVisuallyInactive: Bool {
+        // it looks disabled, but remains tappable so submitAnswer can explain what needs fixing
         let isMissingRequiredAnswer = question.isRequired && !evaluation.hasInput
         let hasInvalidNumber = question.type == .number && evaluation.invalidMessage != nil
 
@@ -241,6 +242,7 @@ struct QuestionView: View {
     private func toggleMultipleChoice(_ optionID: String) {
         let didToggle = draft.toggleMultipleChoice(optionID, maximum: question.maximumSelectionCount)
 
+        // an extra option is not selected; this flag only reveals the reason beside the choices
         didExceedMultipleChoiceMaximum = !didToggle
     }
 

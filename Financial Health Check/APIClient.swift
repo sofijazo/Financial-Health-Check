@@ -41,6 +41,7 @@ struct APIClient: HealthCheckAPI {
         return try await perform(request)
     }
     
+    // both endpoints use the same status-code and decoding path so they fail in the same way
     private func perform(_ request: URLRequest) async throws -> SessionResponse {
         // send the request and await the response + store it properly
         let (data, response) = try await urlSession.data(for: request)

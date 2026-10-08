@@ -41,6 +41,24 @@ struct QuestionAnswerEvaluatorTests {
         #expect(value == 12)
     }
 
+    @Test("A negative number is valid when it is inside the question range")
+    func validNegativeNumber() {
+        var draft = QuestionAnswerDraft()
+        draft.numberText = "-12"
+
+        let evaluation = QuestionAnswerEvaluator.evaluate(
+            draft,
+            for: makeNumberQuestion(minimum: -20, maximum: 20)
+        )
+
+        guard case .valid(.number(let value)) = evaluation.status else {
+            Issue.record("Expected a valid negative number answer.")
+            return
+        }
+
+        #expect(value == -12)
+    }
+
     @Test("Malformed and out-of-range numbers are invalid")
     func invalidNumbers() {
         let cases = [
@@ -97,7 +115,10 @@ struct QuestionAnswerEvaluatorTests {
         #expect(draft.multipleChoiceIDs == ["savings"])
     }
 
-    private func makeNumberQuestion() -> Question {
+    private func makeNumberQuestion(
+        minimum: Double = 0,
+        maximum: Double = 36
+    ) -> Question {
         Question(
             id: "emergency_fund",
             title: "Emergency fund",
@@ -106,8 +127,8 @@ struct QuestionAnswerEvaluatorTests {
             options: nil,
             validation: QuestionValidation(
                 required: true,
-                min: 0,
-                max: 36,
+                min: minimum,
+                max: maximum,
                 minSelections: nil,
                 maxSelections: nil
             )
