@@ -251,8 +251,8 @@ struct APIClientTests {
         }
     }
 
-    @Test("Unstructured error body is preserved in HTTP error")
-    func preservesUnstructuredHTTPErrorBody() async {
+    @Test("Unstructured error body uses the generic HTTP fallback")
+    func usesGenericFallbackForUnstructuredHTTPErrorBody() async {
         URLProtocolStub.handler = { request in
             let response = HTTPURLResponse(
                 url: try #require(request.url),
@@ -284,10 +284,10 @@ struct APIClientTests {
         } catch let error as HTTPError {
             #expect(error.statusCode == 503)
             #expect(error.response == nil)
-            #expect(error.rawBody == "Service unavailable")
+            // The client exposes structured API errors, but arbitrary response text falls back to a safe status-code message.
             #expect(
                 error.localizedDescription
-                == "HTTP 503: Service unavailable"
+                == "The server returned HTTP 503."
             )
         } catch {
             Issue.record(

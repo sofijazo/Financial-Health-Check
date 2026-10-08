@@ -19,7 +19,7 @@ struct IntroView: View {
             )
             .padding(.top, 48)
             
-            Text("How healthy are your financies?") 
+            Text("How healthy are your finances?")
                 .font(AppStyle.Fonts.viewTitle)
                 .foregroundStyle(AppStyle.Colors.textPrimary)
                 .multilineTextAlignment(.center)

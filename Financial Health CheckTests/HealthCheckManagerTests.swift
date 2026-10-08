@@ -301,8 +301,7 @@ struct HealthCheckManagerTests {
                         error: "VALIDATION_ERROR",
                         field: "investment_dependency",
                         message: "Select an answer."
-                    ),
-                    rawBody: ""
+                    )
                 )
             }
         )
@@ -745,7 +744,7 @@ struct HealthCheckManagerTests {
             ServerErrorCase(
                 statusCode: 429,
                 code: "RATE_LIMITED",
-                expectedMessage: "Too many requests were made. Please wait and try again."
+                expectedMessage: "Too many requests were made too quickly. Please wait a few minutes and then try again."
             ),
             ServerErrorCase(
                 statusCode: 400,
@@ -790,8 +789,7 @@ struct HealthCheckManagerTests {
                             error: testCase.code,
                             field: nil,
                             message: nil
-                        ),
-                        rawBody: ""
+                        )
                     )
                 }
             )
@@ -951,8 +949,7 @@ struct HealthCheckManagerTests {
                             error: "SESSION_NOT_FOUND",
                             field: nil,
                             message: nil
-                        ),
-                        rawBody: ""
+                        )
                     )
                 }
 

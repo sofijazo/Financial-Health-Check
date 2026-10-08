@@ -43,6 +43,8 @@ private extension AppConfiguration {
 
         return HealthCheckManager(
             api: UITestHealthCheckAPI(scenario: scenario),
+            // inject the suite we just cleared; otherwise the manager would fall back to production UserDefaults and restore an old test session
+            defaults: defaults,
             sessionIDKey: "uiTestSessionID"
         )
     }
@@ -85,7 +87,7 @@ private actor UITestHealthCheckAPI: HealthCheckAPI {
             status: .completed,
             question: nil,
             result: Result(score: 78, category: .good),
-            progress: Progress(current: 1, total: 5)
+            progress: Progress(current: 5, total: 5)
         )
     }
 

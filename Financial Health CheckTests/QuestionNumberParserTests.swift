@@ -28,6 +28,16 @@ struct QuestionNumberParserTests {
         )
     }
 
+    @Test("Parses a number with a leading minus sign")
+    func parsesNegativeNumber() {
+        #expect(
+            QuestionNumberParser.parse(
+                "-12.5",
+                decimalSeparator: "."
+            ) == -12.5
+        )
+    }
+
     @Test(
         "Rejects text and malformed numbers",
         arguments: [
@@ -36,6 +46,8 @@ struct QuestionNumberParserTests {
             "1e3",
             "NaN",
             "1.2.3",
+            "-",
+            "--12",
             "+-12"
         ]
     )

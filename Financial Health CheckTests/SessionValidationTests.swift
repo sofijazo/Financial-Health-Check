@@ -98,6 +98,7 @@ struct SessionValidationTests {
 
     @Test("Rejects negative total progress")
     func rejectsNegativeTotalProgress() {
+        // Normal fixtures always use five. This deliberately malformed payload confirms that bad server data never reaches the UI.
         let response = Fixtures.inProgressResponse(
             current: 0,
             total: -1
@@ -337,6 +338,7 @@ struct SessionValidationTests {
 
     @Test("Rejects zero total progress")
     func rejectsZeroTotalProgress() {
+        // This is the other intentional exception to the five-question fixture: zero is invalid and should be rejected at the boundary.
         let response = Fixtures.inProgressResponse(current: 0, total: 0)
 
         expectValidationError(.invalidProgress) {

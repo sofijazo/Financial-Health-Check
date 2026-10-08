@@ -44,7 +44,7 @@ enum SessionResponseValidationError: LocalizedError {
             return "The server returned a choice question without any response options."
 
         case .duplicateQuestionOptionIDs:
-            return "The server returned a choice question with duplicate respone option IDs."
+            return "The server returned a choice question with duplicate response option IDs."
 
         case .invalidSelectionLimits:
             return "The server returned invalid selection limits for this question (e.g. minimum > maximum)."

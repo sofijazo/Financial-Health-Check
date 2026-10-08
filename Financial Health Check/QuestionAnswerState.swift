@@ -14,9 +14,10 @@ enum QuestionNumberParser {
         guard !trimmedText.isEmpty else { return nil } // make sure there is something there after trimming
 
         let allowedCharacters = CharacterSet.decimalDigits.union(CharacterSet(charactersIn: decimalSeparator)) // allow digits and come/dot
+        let unsignedText = trimmedText.hasPrefix("-") ? String(trimmedText.dropFirst()) : trimmedText
 
         // checks every character and exits unless they are all digits or the permitted decimal separator
-        guard trimmedText.unicodeScalars.allSatisfy(allowedCharacters.contains) else {
+        guard !unsignedText.isEmpty, unsignedText.unicodeScalars.allSatisfy(allowedCharacters.contains) else {
             return nil
         }
 

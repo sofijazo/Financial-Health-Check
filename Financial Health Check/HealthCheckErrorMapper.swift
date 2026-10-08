@@ -58,7 +58,7 @@ enum HealthCheckErrorMapper {
             return retry(error.response?.message ?? "That answer is not valid.")
 
         case "RATE_LIMITED":
-            return retry("Too many requests were made too quickly. Please wait a few minutes and then tryagain.")
+            return retry("Too many requests were made too quickly. Please wait a few minutes and then try again.")
 
         case "INVALID_QUESTION", "QUESTION_NOT_FOUND":
             return retry("The session changed. Reload the session before trying again.")
