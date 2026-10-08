@@ -12,18 +12,18 @@ struct IntroView: View {
     let onStart: () -> Void
     
     var body: some View {
-        VStack {
+        VStack(spacing: AppStyle.Layout.inlineSpacing) {
             PulsatingIcon(
                 namespace: coordinationNamespace,
                 showsIcon: true
             )
-            .padding(.top, 48)
+            .padding(.top, AppStyle.Layout.heroSpacing)
             
             Text("How healthy are your finances?")
                 .font(AppStyle.Fonts.viewTitle)
                 .foregroundStyle(AppStyle.Colors.textPrimary)
                 .multilineTextAlignment(.center)
-                .padding(.top, 48)
+                .padding(.top, AppStyle.Layout.heroSpacing)
             
             Text("5 questions, 2 minutes.")
                 .font(AppStyle.Fonts.body)
@@ -34,11 +34,11 @@ struct IntroView: View {
             Spacer(minLength: AppStyle.Layout.sectionSpacing)
 
             Button(action: onStart) {
-                HStack {
+                HStack(spacing: AppStyle.Layout.inlineSpacing) {
                     Text("Start")
 
                     Image(systemName: "arrow.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(AppStyle.Fonts.buttonIcon)
                 }
             }
             .buttonStyle(AppButtonStyle(kind: .primary))

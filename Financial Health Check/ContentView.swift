@@ -72,7 +72,10 @@ struct ContentView: View {
         }
         .animation(.easeInOut, value: manager.phase) // animation for phase changes
         .animation( // animation that moves the pulsating icon
-            .spring(response: 0.65, dampingFraction: 0.85),
+            .spring(
+                response: AppStyle.Motion.sharedElementSpringResponse,
+                dampingFraction: AppStyle.Motion.sharedElementDampingFraction
+            ),
             value: isShowingServerLoading
         )
         .onAppear{

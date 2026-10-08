@@ -12,6 +12,7 @@ struct ServerLoadingView: View {
 
     var body: some View {
         VStack(spacing: AppStyle.Layout.sectionSpacing) {
+            // keep the shared circles visible during loading while the growth symbol fades away
             PulsatingIcon(
                 namespace: iconNamespace,
                 showsIcon: false

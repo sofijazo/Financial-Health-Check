@@ -23,8 +23,10 @@ struct PulsatingIcon: View {
                         width: AppStyle.Layout.pulsatingHaloSize,
                         height: AppStyle.Layout.pulsatingHaloSize
                     )
-                    .scaleEffect(isHaloExpanded ? 1.2 : 0.9)
-                    .opacity(isHaloExpanded ? 0.65 : 1)
+                    .scaleEffect(
+                        isHaloExpanded ? AppStyle.Motion.haloExpandedScale : AppStyle.Motion.haloContractedScale
+                    )
+                    .opacity(isHaloExpanded ? AppStyle.Opacity.expandedHalo : 1)
 
                 Circle()
                     .fill(AppStyle.Colors.pulsatingIconGradient)
@@ -42,12 +44,15 @@ struct PulsatingIcon: View {
             Image("growthIcon")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 64, height: 64)
+                .frame(
+                    width: AppStyle.Layout.growthIconSize,
+                    height: AppStyle.Layout.growthIconSize
+                )
                 .matchedGeometryEffect( // for the icon inside the circle so that it doesnt disappear ubruptly
                     id: "pulsating-icon-icon",
                     in: namespace
                 )
-                .scaleEffect(showsIcon ? 1 : 0.8)
+                .scaleEffect(showsIcon ? 1 : AppStyle.Motion.hiddenIconScale)
                 .opacity(showsIcon ? 1 : 0) //  we should show the icon depending on weather or not we are in introView
         }
         .frame(
@@ -58,7 +63,7 @@ struct PulsatingIcon: View {
             isHaloExpanded = true
         }
         .animation(
-            .easeInOut(duration: 1.8)
+            .easeInOut(duration: AppStyle.Motion.haloDuration)
                 .repeatForever(autoreverses: true),
             value: isHaloExpanded
         )

@@ -22,11 +22,11 @@ struct ResultView: View {
     var body: some View {
         let presentation = result.category.presentation
 
-        VStack {
+        VStack(spacing: AppStyle.Layout.inlineSpacing) {
             scoreRing
                 .padding(.top, AppStyle.Layout.sectionSpacing)
             
-            VStack {
+            VStack(spacing: AppStyle.Layout.inlineSpacing) {
                 Text(presentation.title) // main feedback (e.g. good, fair, poor, excillent)
                     .font(AppStyle.Fonts.viewTitle)
                     .foregroundStyle(AppStyle.Colors.textPrimary)
@@ -37,7 +37,7 @@ struct ResultView: View {
                     .foregroundStyle(AppStyle.Colors.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            .padding(.top, 40)
+            .padding(.top, AppStyle.Layout.resultFeedbackSpacing)
             
             Spacer(minLength: AppStyle.Layout.sectionSpacing)
             
@@ -49,7 +49,7 @@ struct ResultView: View {
 
                 // takes you to the QuestionView to take another quiz
                 Button(action: onRestart){
-                    HStack {
+                    HStack(spacing: AppStyle.Layout.inlineSpacing) {
                         Image(systemName: "arrow.uturn.backward")
                             .font(AppStyle.Fonts.button)
 
@@ -61,7 +61,7 @@ struct ResultView: View {
             }
         }
         .padding(.horizontal, AppStyle.Layout.screenPadding)
-        .padding(.top)
+        .padding(.top, AppStyle.Layout.standardPadding)
         .padding(.bottom, AppStyle.Layout.bottomActionPadding)
         .background(AppStyle.Colors.surface.ignoresSafeArea())
     }
@@ -83,9 +83,9 @@ struct ResultView: View {
                         lineCap: .butt // .butt means flat ending (use .round for a rounded end)
                     )
                 )
-                .rotationEffect(.degrees(-90)) // this is because it starts from the right side normally and we need it to start at the top
+                .rotationEffect(AppStyle.Motion.scoreRingStartAngle) // this is because it starts from the right side normally and we need it to start at the top
 
-            VStack(spacing: 4) {
+            VStack(spacing: AppStyle.Layout.compactSpacing) {
                 Text("\(result.score)")
                     .font(AppStyle.Fonts.score)
                     .foregroundStyle(AppStyle.Colors.textPrimary)
@@ -104,7 +104,7 @@ struct ResultView: View {
             animatedProgress = 0
 
             // finish the progress animation softly within 1.4s
-            withAnimation(.easeOut(duration: 1.4)) {
+            withAnimation(.easeOut(duration: AppStyle.Motion.scoreRingDuration)) {
                 animatedProgress = normalizedScore
             }
         }

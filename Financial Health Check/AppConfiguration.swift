@@ -5,7 +5,7 @@
 //  Created by Sofija Zolotarev on 7. 10. 2026..
 //
 
-//  decides which dependencies should be used depandingon weather or not it is a test
+//  decides which dependencies should be used depanding on weather or not it is a test
 
 import Foundation
 

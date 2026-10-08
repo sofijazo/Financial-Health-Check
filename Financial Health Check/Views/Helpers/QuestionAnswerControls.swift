@@ -14,7 +14,7 @@ struct NumberAnswerField: View {
     let errorMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppStyle.Layout.inlineSpacing) {
             TextField("Enter a number", text: $text)
                 // decimalPad has no minus key, so this still feels numeric while allowing negative answers
                 .keyboardType(.numbersAndPunctuation)
@@ -45,9 +45,9 @@ struct MultipleChoiceAnswers: View {
                 Button {
                     onToggle(option.id)
                 } label: {
-                    HStack(spacing: 12) {
+                    HStack(spacing: AppStyle.Layout.controlSpacing) {
                         Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                        .font(.system(size: 20))
+                        .font(AppStyle.Fonts.answerIcon)
                         .foregroundStyle(isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.textSecondary)
                         .accessibilityHidden(true)
 
@@ -89,7 +89,7 @@ struct SingleChoiceAnswers: View {
                 Button {
                     onSelect(option.id)
                 } label: {
-                    HStack(spacing: 12) {
+                    HStack(spacing: AppStyle.Layout.controlSpacing) {
                         RadioIndicator(isSelected: isSelected)
                         Text(option.title)
                         Spacer()
@@ -118,15 +118,24 @@ private struct RadioIndicator: View {
                 .fill(isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.surface)
 
             Circle()
-                .strokeBorder(isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.border, lineWidth: 2)
+                .strokeBorder(
+                    isSelected ? AppStyle.Colors.selectedBorder : AppStyle.Colors.border,
+                    lineWidth: AppStyle.Layout.emphasizedBorderWidth
+                )
 
             if isSelected {
                 Circle()
-                    .fill(.white)
-                    .frame(width: 8, height: 8)
+                    .fill(AppStyle.Colors.onPrimary)
+                    .frame(
+                        width: AppStyle.Layout.answerIndicatorDotSize,
+                        height: AppStyle.Layout.answerIndicatorDotSize
+                    )
             }
         }
-        .frame(width: 24, height: 24)
+        .frame(
+            width: AppStyle.Layout.answerIndicatorSize,
+            height: AppStyle.Layout.answerIndicatorSize
+        )
         .accessibilityHidden(true)
     }
 }

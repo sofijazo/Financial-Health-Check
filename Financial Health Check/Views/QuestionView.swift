@@ -109,11 +109,11 @@ struct QuestionView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: .zero) {
             questionProgress
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: .zero) {
                     Text(question.title)
                         .font(AppStyle.Fonts.questionTitle)
                         .foregroundStyle(AppStyle.Colors.textPrimary)
@@ -131,6 +131,8 @@ struct QuestionView: View {
 
                     answerControls
                         .padding(.top, AppStyle.Layout.sectionSpacing)
+                        // freeze the submitted draft until the server accepts it or returns an error
+                        .disabled(isLoading)
                 }
             }
 
@@ -151,7 +153,7 @@ struct QuestionView: View {
     }
 
     private var questionProgress: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppStyle.Layout.inlineSpacing) {
             Text("Question \(progress.current) of \(progress.total)")
             .font(AppStyle.Fonts.caption)
             .foregroundStyle(AppStyle.Colors.textSecondary)
@@ -196,22 +198,22 @@ struct QuestionView: View {
 
     private var submitButton: some View {
         Button(action: submitAnswer) {
-            HStack(spacing: 8) {
+            HStack(spacing: AppStyle.Layout.inlineSpacing) {
                 if isLoading {
                     ProgressView()
-                        .tint(.white)
+                        .tint(AppStyle.Colors.onPrimary)
                 }
 
                 Text(submitButtonTitle)
 
                 if !isLoading {
                     Image(systemName: "arrow.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(AppStyle.Fonts.buttonIcon)
                 }
             }
         }
         .buttonStyle(AppButtonStyle(kind: .primary))
-        .opacity(isSubmitVisuallyInactive ? 0.5 : 1)
+        .opacity(isSubmitVisuallyInactive ? AppStyle.Opacity.disabled : 1)
         .disabled(isLoading)
         .accessibilityLabel(submitButtonTitle)
         .accessibilityHint(submitAccessibilityHint)

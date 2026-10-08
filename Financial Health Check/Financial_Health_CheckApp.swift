@@ -14,6 +14,7 @@ struct Financial_Health_CheckApp: App {
     private let manager: HealthCheckManager
 
     init() {
+        // create the manager once here so session state survives every ContentView redraw
         manager = AppConfiguration.makeHealthCheckManager()
     }
 
