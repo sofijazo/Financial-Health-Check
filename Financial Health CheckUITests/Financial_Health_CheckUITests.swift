@@ -54,7 +54,7 @@ final class Financial_Health_CheckUITests: XCTestCase {
     }
 
     @MainActor
-    func testOptionalQuestionChangesBetweenSkipAndSubmit() {
+    func testOptionalQuestionChangesBetweenSkipAndSubmit() async {
         let app = launchApp(scenario: "optionalQuestion")
 
         let startButton = app.buttons["intro.startButton"]
@@ -63,18 +63,43 @@ final class Financial_Health_CheckUITests: XCTestCase {
 
         let actionButton = app.buttons["question.submitButton"]
         XCTAssertTrue(actionButton.waitForExistence(timeout: 3))
-        XCTAssertEqual(actionButton.label, "Skip")
+        await waitForLabel("Skip", on: actionButton)
 
         let option = app.buttons["question.option.savings"]
-        option.tap()
-        XCTAssertEqual(actionButton.label, "Submit")
+        XCTAssertTrue(option.waitForExistence(timeout: 2))
 
         option.tap()
-        XCTAssertEqual(actionButton.label, "Skip")
+        await waitForLabel("Submit", on: actionButton)
+
+        option.tap()
+        await waitForLabel("Skip", on: actionButton)
+
         actionButton.tap()
 
         XCTAssertTrue(
             app.staticTexts["result.score"].waitForExistence(timeout: 3)
+        )
+    }
+
+    @MainActor
+    private func waitForLabel(
+        _ expectedLabel: String,
+        on element: XCUIElement,
+        timeout: TimeInterval = 2
+    ) async {
+        let predicate = NSPredicate(
+            format: "label == %@",
+            expectedLabel
+        )
+
+        let expectation = XCTNSPredicateExpectation(
+            predicate: predicate,
+            object: element
+        )
+
+        await fulfillment(
+            of: [expectation],
+            timeout: timeout
         )
     }
 
